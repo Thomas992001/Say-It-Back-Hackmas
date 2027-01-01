@@ -61,6 +61,10 @@ def _different_target(text, context):
         terms = match._describe(noun[2])[2]
         if noun[1] in {"his", "her", "their"} - context:
             return True
+        # “The whole thing” points back to what was just discussed. A
+        # specific noun ("the whole purse") still has to match the answer.
+        if noun[1] in {"the", "that", "this"} and noun[2] in {"whole thing", "entire thing"}:
+            continue
         if terms and not terms & context:
             return True
         if re.search(r"\b" + _CONTAINERS + r"s?$", noun[2]):

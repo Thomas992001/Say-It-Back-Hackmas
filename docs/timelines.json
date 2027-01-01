@@ -1,13 +1,13 @@
 {
   "mode": "claude",
   "location": "local Python processes, no Sprite or connector, text only",
-  "runtime": "c36cb3bdaf762f8bdbff5aa300dd18e3492269735f4b15991b5c96b5544e1806",
+  "runtime": "1553425c6fdc7e0a0cb5f86ceb832527e114c7ba41ebb27fa74fec94b5e479bf",
   "sha256": {
     "requirements.txt": "7f7eff25cecd10a9a0e7c9f63b60ba4d334e642ed51d1b21db690a6e4b40abc7",
     "sayitback/__init__.py": "0d839b2b3bdee90b3e18de1caf50b6d5799cb4b672cc658974566d82358a07ac",
     "sayitback/binding.py": "1a11b40e4e374286c6b6c21d2ccdd63b6051bdff0e6552ec063e90b1f57b2a2e",
     "sayitback/book.py": "a3b9249f93701883d02dda0d3e73fc3462deae3dc15055fc2954c208a7b1808f",
-    "sayitback/call.py": "84c200f2af753a68b5632e8cd5d1df18f9094223a5e8cc00eb1f1135dc58f299",
+    "sayitback/call.py": "f1d70d1fee6f61bf13ba27f1f4ded9d6e9c2311c26dfd0916f94845039096188",
     "sayitback/clarify.py": "ccabfed97b100740ea8586656e5eebd088cfbe9d32bea5c876ff215fda5182e4",
     "sayitback/decide.py": "0426c4feab0609001090b629b3e198162de34aa4a080539fbb52baaf353e3796",
     "sayitback/demo.py": "214c6d0b46b32c8a4192bc4fb9518e951be70d292450277dd7298851fc6bb856",
@@ -25,7 +25,7 @@
     "sayitback/model.py": "3ccaf90557ed756a188721d90b7d83151990d79f53db07ed10c4f6e673a9ad93",
     "sayitback/night.py": "42723ad9e12ab32d0b03729c7110d1b6609bd48ae9f1d2501a0fedffdfe7a432",
     "sayitback/people.py": "2880abd085e5392e931f2823198317a3d3ba4e57558786df5b69c0b30409c5be",
-    "sayitback/rehearsal.py": "3fefdde14985c2d86932539f3afca5252f05a89cef73de2ea1be56f874947e4f",
+    "sayitback/rehearsal.py": "a87ce28c2b5562763964f60f88c22761ce5cfcdf299a93d7b1340f8c21592bc3",
     "sayitback/server.py": "f9e221387ccbc0f8efc6aa092312a2f2383154b99eb9833676a9243485543752",
     "sayitback/shelf.py": "b9d7e3afec2fa190dbc65711639b4a136d68fca1f8a473bbc439a5eb8426d3c7",
     "sayitback/voice.py": "3da344822a398506d53895ef853759a43d1dcdef59a02dc57841a73709819de1",
@@ -45,8 +45,8 @@
     "keep": [
       {
         "phase": "writer",
-        "utc": "2027-01-01T15:23:52.007427+00:00",
-        "local_ms": 2034.2,
+        "utc": "2027-01-01T15:33:06.406192+00:00",
+        "local_ms": 1639.7,
         "said": "Where are my spectacles?",
         "reply": [
           "Your glasses are in the kitchen drawer."
@@ -63,8 +63,8 @@
       },
       {
         "phase": "writer",
-        "utc": "2027-01-01T15:23:54.042893+00:00",
-        "local_ms": 757.6,
+        "utc": "2027-01-01T15:33:08.046422+00:00",
+        "local_ms": 812.8,
         "said": "One moment, let me check.",
         "reply": [
           "Take your time."
@@ -81,8 +81,8 @@
       },
       {
         "phase": "writer",
-        "utc": "2027-01-01T15:23:54.800786+00:00",
-        "local_ms": 844.0,
+        "utc": "2027-01-01T15:33:08.859226+00:00",
+        "local_ms": 3696.0,
         "said": "No. I don't want you to stop saying that.",
         "reply": [
           "I'll keep that answer."
@@ -99,8 +99,8 @@
       },
       {
         "phase": "reader",
-        "utc": "2027-01-01T15:24:05.367667+00:00",
-        "local_ms": 1211.8,
+        "utc": "2027-01-01T15:33:21.330599+00:00",
+        "local_ms": 1133.8,
         "said": "Where are my spectacles?",
         "reply": [
           "Your glasses are in the kitchen drawer."
@@ -117,8 +117,8 @@
       },
       {
         "phase": "reader",
-        "utc": "2027-01-01T15:24:06.579436+00:00",
-        "local_ms": 810.9,
+        "utc": "2027-01-01T15:33:22.464368+00:00",
+        "local_ms": 761.3,
         "said": "Where is my scarf?",
         "reply": [
           "Your scarf is on the blue chair."
@@ -137,8 +137,8 @@
     "pause": [
       {
         "phase": "writer",
-        "utc": "2027-01-01T15:23:55.649077+00:00",
-        "local_ms": 767.8,
+        "utc": "2027-01-01T15:33:12.558894+00:00",
+        "local_ms": 899.7,
         "said": "Where are my spectacles?",
         "reply": [
           "Your glasses are in the kitchen drawer."
@@ -155,8 +155,8 @@
       },
       {
         "phase": "writer",
-        "utc": "2027-01-01T15:23:56.416597+00:00",
-        "local_ms": 790.2,
+        "utc": "2027-01-01T15:33:13.459003+00:00",
+        "local_ms": 817.8,
         "said": "One moment, let me check.",
         "reply": [
           "Take your time."
@@ -173,8 +173,8 @@
       },
       {
         "phase": "writer",
-        "utc": "2027-01-01T15:23:57.206438+00:00",
-        "local_ms": 773.7,
+        "utc": "2027-01-01T15:33:14.276189+00:00",
+        "local_ms": 784.1,
         "said": "The kitchen drawer is empty. Please stop saying that.",
         "reply": [
           "I'll stop saying that.",
@@ -192,8 +192,8 @@
       },
       {
         "phase": "reader",
-        "utc": "2027-01-01T15:24:07.391868+00:00",
-        "local_ms": 724.7,
+        "utc": "2027-01-01T15:33:23.226713+00:00",
+        "local_ms": 690.7,
         "said": "Where are my spectacles?",
         "reply": [
           "I don't know that one. I'll ask Ruth."
@@ -210,8 +210,8 @@
       },
       {
         "phase": "reader",
-        "utc": "2027-01-01T15:24:08.116946+00:00",
-        "local_ms": 760.2,
+        "utc": "2027-01-01T15:33:23.917999+00:00",
+        "local_ms": 734.1,
         "said": "Where is my scarf?",
         "reply": [
           "Your scarf is on the blue chair."

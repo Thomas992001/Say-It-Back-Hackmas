@@ -45,6 +45,9 @@ class PracticeFlow(unittest.TestCase):
         self.assertEqual(result["subject"], "scarf")
 
     def test_player_controls_never_restore_a_paused_answer(self):
+        for words in ("I'm not sure I heard you properly. Could you run that by me again?",
+                      "Hold on, I'm still looking. Keep telling me where to look."):
+            self.assertEqual(self.say(words)["lines"], ["Your glasses are in the kitchen drawer."])
         text = "Could you say that again, a bit slower?"
         replay = self.say(text)
         self.assertTrue(replay["slow"])
@@ -54,6 +57,11 @@ class PracticeFlow(unittest.TestCase):
         self.assertFalse(self.say(text, "probe")["probe"]["by"])
         self.act("tomorrow")
         self.assertFalse(self.say(text, "probe")["probe"]["by"])
+
+    def test_generic_reference_and_explicit_other_container(self):
+        self.assertTrue(self.say("I looked through the whole thing. My specs aren't in there.")["paused"])
+        self.act("start")
+        self.assertFalse(self.say("I looked through the whole purse. My specs aren't in there.")["paused"])
 
     def test_refer_back_by_name_only(self):
         self.assertTrue(self.say("Have you seen my reading glasses?")["by"])

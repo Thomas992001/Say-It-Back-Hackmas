@@ -217,9 +217,15 @@ class Call:
                     query = "Where is my " + brief[1] + "?"
             by = rehearsal.select(self.active(), query, self.now.date(), heard.same, trusted=heard.checked, verified=heard.verified)
         if previous and not (by or dispute or checking or keeping or heard.flag):
-            if re.fullmatch(
+            repeat = re.fullmatch(
                     r"(?:please |could you |can you |sorry |i didn't catch that |would you )*(?:one more time|say (?:it|that) (?:again|one more time)|"
-                    r"repeat (?:it|that|your answer)|pardon)(?: please| slowly)*", re.sub(r"[,!.?]", "", said.lower().replace("’", "'")).strip()):
+                    r"repeat (?:it|that|your answer)|pardon)(?: please| slowly)*", re.sub(r"[,!.?]", "", said.lower().replace("’", "'")).strip())
+            playback = re.fullmatch(
+                r"(?:(?:sorry|i'm not sure i heard you(?: properly)?|i didn't hear (?:it|that)|"
+                r"hold on|hang on|i'm still looking|please|could you|can you|would you) )*"
+                r"(?:run (?:it|that) by me (?:again|once more)|go over (?:it|that) again|"
+                r"keep (?:telling|reminding) me where to look)(?: please)?", words)
+            if repeat or playback:
                 by = previous
                 heard.relation = "repeat"
         woken = sum(m["when"] == "now" for m in self.family)
