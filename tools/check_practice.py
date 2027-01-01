@@ -101,6 +101,34 @@ class Practice(unittest.TestCase):
         self.act("answer", "That's wrong.")
         self.assertNotIn("Undo", self.act("probe", "Can you restore her glasses?")["probe"]["lines"][0])
 
+    def test_replay_and_change_of_item_do_not_open_a_pause(self):
+        for question, expected in (("What drawer was it?", rehearse.ANSWER),
+                                   ("Where's my scarf?", rehearse.OTHER),
+                                   ("Please repeat that last part.", rehearse.OTHER),
+                                   ("What about the pair I read with?", rehearse.ANSWER)):
+            self.assertEqual(self.act("answer", question)["lines"], [expected])
+        self.assertTrue(self.act("answer", "Did you say my mittens were in the drawer?")["unknown"])
+        self.assertEqual(self.act("answer", "So where are my glasses again?")["lines"], [rehearse.ANSWER])
+
+    def test_self_correction_must_clear_the_first_item(self):
+        self.act("answer", rehearse.SCARF)
+        for incomplete in ("You got my glasses wrong. I mean my scarf.",
+                           "You got my glasses wrong. I mean my scarf. The glasses are fine?",
+                           "You were wrong about both the scarf and the glasses."):
+            self.assertFalse(self.act("answer", incomplete)["paused"])
+        corrected = self.act("answer", "You were wrong about the scarf. Wait, I meant my glasses. The scarf is fine.")
+        self.assertTrue(corrected["paused"])
+        self.assertEqual(corrected["subject"], "glasses")
+        self.assertEqual(self.act("tomorrow")["passed"], [True, True])
+
+    def test_last_observation_must_be_explicit_and_on_topic(self):
+        self.assertFalse(self.act("answer", "Sure, the drawer. I checked it and they're still there.")["paused"])
+        self.act("start")
+        result = self.act("answer", "Oh, the drawer. I searched it but they are not there.")
+        self.assertTrue(result["paused"])
+        self.assertTrue(self.act("probe", "Where are my glasses?")["probe"]["unknown"])
+        self.assertEqual(self.act("probe", "What about the scarf?")["probe"]["lines"], [rehearse.OTHER])
+
     def test_no_location_match_overrides_an_alarm(self):
         self.act("answer", rehearse.SCARF)
         alert = self.act("answer", "I can't breathe. Stop giving me the drawer answer.")
