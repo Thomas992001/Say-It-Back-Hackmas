@@ -30,7 +30,9 @@ def new_night():
     for q, answer in ((GLASSES, ANSWER), (SCARF, OTHER)):
         book.teach(plan, q, book.check(answer)[0], "Ruth")
     plan["practice"] = True
-    return Call(plan, "night", copy.deepcopy(plan))
+    line = Call(plan, "night", copy.deepcopy(plan))
+    line.dialogue = Dialogue()
+    return line
 
 
 def ask(phone, words):
@@ -266,7 +268,168 @@ def factual_objection(text, last):
     return None
 
 
+def revise(text, heard):
+    """Only a complete replacement question or two opposed instructions."""
+    names = references(text)
+    if not names:
+        return None
+    lead = r"(?:(?:oh|well|sorry|wait|actually|please|hang on|hold on|love|dear) ){0,4}"
+    change = r"(?:(?:oh|no|wait|sorry|actually|hang on|hold on) ){0,4}"
+    tail = r"(?: (?:please|again|then|now|instead|love|dear)){0,3}"
+    mean = r"i (?:actually |really )?mean(?:t)? "
+    ask = r"(?:where(?:'s| is| are| did i (?:leave|put)| can i find)|have you seen|what about|how about) "
+    about = r"(?:(?:the|your|that) )?(?:answer|reply|bit|part|one) (?:about|for) "
+    stop = r"(?:stop|quit) (?:using|repeating|giving me|telling me(?: about)?|saying)"
+    item = {k: r"(?:my |the )?" + ITEM[k] for k in ITEM}
+    def question(k):
+        verb = "are" if k == GLASSES else "is"
+        return (rf"(?:{ask}{item[k]}|(?:where did you say|(?:can you tell me|do you know) where) "
+                rf"{item[k]} {verb})")
+    def answer(k):
+        ref = rf"(?:the |that |my )?(?:{ITEM[k]}|{PLACE[k]})"
+        return rf"(?:{about}{ref}|{ref} (?:answer|reply))"
+
+    for b in names:
+        a = SCARF if b == GLASSES else GLASSES
+        x, y = item[a], item[b]
+        subj, obj = ((r" are (?:they|those)", r"(?:them|those)") if b == GLASSES
+                     else (r"(?: is|'s) (?:it|that)", r"(?:it|that)"))
+        again = rf"where(?:{subj}| did i (?:leave|put) {obj}| can i find {obj})"
+        correction = rf"{mean}(?:{question(b)}|{y}(?:{tail} (?:{again}|{question(b)}))?)"
+        if len(names) == 1:
+            if re.fullmatch(rf"{lead}(?:no )?{lead}{correction}{tail}", text):
+                return "lookup", b
+            continue
+
+        prefix = rf"{question(a)}{tail} {change}"
+        discard = r"(?:never mind|nevermind|forget(?: about)?|skip|leave aside)"
+        drop = rf"{discard} (?:{x}|that|it|those)(?: for now)?"
+        if re.fullmatch(rf"{lead}(?:{prefix}(?:{correction}|(?:actually|no|sorry) {question(b)})|"
+                        rf"(?:{prefix})?{drop} {lead}{question(b)}|"
+                        rf"{change}{mean}{y} not {x}|not {x} {change}{mean}{y}){tail}", text):
+            return "lookup", b
+
+        keep = (rf"(?:keep (?:telling me about {x}|telling me where {x} (?:is|are)|"
+                rf"(?:(?:using|giving me|saying) )?{answer(a)})|"
+                rf"leave {answer(a)} (?:alone|as it is)|{answer(a)} (?:is|was) (?:fine|right|correct))")
+        withdraw = (rf"(?:(?:pause|stop|drop|withdraw|{stop}) {answer(b)}|"
+                    rf"stop telling me (?:about {y}|where {y} (?:is|are))|"
+                    rf"(?:it's |it is )?{answer(b)} i want you to {stop})")
+        link = r"(?: please)? (?:(?:but|and) )?(?:please )?"
+        if re.fullmatch(rf"{lead}(?:{keep}{link}{withdraw}|{withdraw}{link}{keep})(?: please)?", text):
+            return ("pause" if b in heard else "clarify"), b
+    return None
+
+
+class Dialogue:
+    """Small, tab-local cursors. The Call still owns the only approved answers."""
+    def __init__(self, first=None):
+        self.topic = self.last = first
+        self.heard = {first} if first else set()
+        self.kind = "location" if first else "empty"
+
+    def remember(self, turn):
+        if turn.get("waiting"):
+            return
+        source = (turn.get("by") or {}).get("asked")
+        self.last = source
+        if source:
+            self.heard.add(source)
+            self.topic, self.kind = source, "location"
+        elif turn["paused"]:
+            self.topic, self.kind = turn["target"], "paused"
+        else:
+            self.topic = turn.get("topic_key")
+            self.kind = turn.get("context", "unclear")
+
+
 def practice(current, words):
+    # Automatic verification calls never update these cursors. A pending
+    # preview owns its copy until confirmed; Back and Undo discard that copy.
+    memory = current.dialogue
+    branch, turn = interpret(current, words, memory)
+    if branch is current:
+        branch = copy.deepcopy(current)
+    # The core also signals a wait via the newly recorded call event.
+    # A pure replay or a preview may have no new event at all.
+    if (len(branch.turns) > len(current.turns) and not turn.get("explain")
+            and not turn["flagged"] and branch.turns[-1].get("topic") == "checking"):
+        turn["waiting"] = True
+    branch.dialogue.remember(turn)
+    return branch, turn
+
+
+def resolve_request(text, memory):
+    """Resolve only complete requests. No substring may grant permission."""
+    revised = revise(text, memory.heard)
+    if revised:
+        # "I meant X" changes the subject. It cannot silently turn a
+        # property question, a guess or another owner's request into a lookup.
+        if revised[0] == "lookup" and not re.search(r"\b(?:where|seen)\b", text):
+            if memory.kind == "attribute":
+                return "attribute", revised[1]
+            if memory.kind not in ("location", "paused", "outside_location"):
+                return "clarify", None
+            if memory.kind == "outside_location" and not re.search(r"\bmy\b", text):
+                return "clarify", None
+        return revised
+    lead = r"(?:(?:sorry|well|oh|dear|love|please|and|actually|now|so|wait|okay|all right) ){0,4}"
+    tail = r"(?: (?:love|dear|again|then|now|please|as well|too|once more|for me)){0,3}"
+    s = re.sub("^" + lead, "", text)
+    s = re.sub(tail + "$", "", s)
+    names = references(s)
+    key = next(iter(names)) if len(names) == 1 else None
+    # A question about the saved place may replay a previously heard line.
+    # The colour of a location says nothing about the object itself.
+    if memory.topic == SCARF and SCARF in memory.heard and re.fullmatch(
+            r"(?:what colou?r (?:is|was) (?:the|that) chair(?: you (?:mentioned|said))?|"
+            r"(?:was it|did you say) the (?:red|green|blue|yellow|white|brown|grey|gray) chair or the "
+            r"(?:red|green|blue|yellow|white|brown|grey|gray) (?:one|chair))", s):
+        return "lookup", SCARF
+    if key:
+        item = r"(?:(?:the|my) " + ITEM[key] + r"|that " + ITEM[key] + r" of mine)"
+        question = (rf"(?:(?:i(?:'d| would) like to know|do you (?:still )?know|can you tell me) where "
+                    rf"{item} (?:is|are)|where(?: is|'s| are) {item}|"
+                    rf"(?:what about |how about )?{item}(?: (?:do you know )?where (?:it is|they are|that is))?)")
+        if re.fullmatch(question + r"(?: (?:i'm|i am|it's|it is) (?:a bit |a little )?(?:cold|chilly))?", s):
+            return "lookup", key
+        if re.fullmatch(rf"(?:what (?:colou?r|material|brand|size) (?:is|are) {item}|"
+                        rf"(?:is|are) {item} (?:red|blue|green|wet|clean|silk|wool)|"
+                        rf"what (?:is|are) {item} made (?:of|from))", s):
+            return "attribute", key
+        if key in memory.heard and re.fullmatch(
+                rf"(?:(?:no )?(?:that's|that is) (?:wrong|not right) )?i(?:'ve| have)? "
+                rf"(?:(?:just|already) )?(?:took|taken|removed|moved) {item} "
+                r"(?:out of there|away|from there|off there)(?: earlier| yesterday| this morning)?", s):
+            if "there" in s and memory.last != key:
+                return "clarify", None
+            return "pause", key
+    # Resolve pronouns against the subject, not the last *available* item.
+    # Unknown properties preserve a subject but never grant a replay.
+    current = memory.topic
+    if re.fullmatch(r"(?:where (?:did you say )?(?:they|those|it|that) (?:are|were|is|was)|"
+                    r"where (?:are (?:they|those)|is (?:it|that))|where's (?:it|that)|"
+                    r"where (?:did i (?:leave|put)|can i find|should i look for) (?:it|them|those))", s):
+        target = GLASSES if re.search(r"\b(?:they|them|those)\b", s) else SCARF
+        if not current:
+            return ("outside" if memory.kind == "outside" else "clarify"), None
+        return ("lookup" if current == target else "clarify"), current
+    if memory.last and re.fullmatch(
+            r"(?:i(?:'ve| have)? (?:just |already )?(?:checked|looked|searched)(?: and | but | ))?"
+            r"(?:it isn't|it's not|it is not|they aren't|they're not|they are not) "
+            r"(?:in |on )?there(?: after all| any more| anymore| at all)?", s):
+        target = GLASSES if re.search(r"\bthey", s) else SCARF
+        return ("pause" if target == memory.last else "clarify"), target
+    if re.fullmatch(r"(?:could|might|may) (?:i have (?:left|put) (?:them|it|those)|they be|it be) "
+                    r"(?:in|by|under|next to|at|on|near) .+", s):
+        return "guess", None
+    if re.search(r"\b(?:slippers?|boots?|umbrella|socks?|sunglasses|second (?:scarf|pair)|"
+                 r"scarf (?:pin|clip)|glasses (?:case|chain|cloth)|drinking glasses)\b", s):
+        return "outside", None
+    return None
+
+
+def interpret(current, words, memory):
     """Only the two fictional answers have these unique object/place pairs.
 
     Try the original words first, including the alert check. A proposed change
@@ -280,6 +443,11 @@ def practice(current, words):
     active = {item["asked"][0]: item for item in current.active()}
     previous = current._recent_answer()
 
+    if previous and previous["asked"][0] != memory.last:
+        previous = None
+    quoted = re.search(r'["“”‘]|(?:^|\s)\x27(?!em\b)', words, re.I)
+    resolved = None if quoted else resolve_request(text, memory)
+
     # The clothing detector also sees "put my scarf" inside a question.
     # Only a complete location or correction frame can resolve that ambiguity.
     # Never suppress another kind of alert or discard an unparsed clause.
@@ -290,6 +458,13 @@ def practice(current, words):
                              + ITEM[GLASSES] + "|" + ITEM[SCARF] + r")\b", words, re.I)
     statement = not re.search(r'[?？"“”‘]', words)
     correction = factual_objection(text, last) if statement and not separated_no else None
+    if resolved:
+        intent, target = resolved
+        if intent == "lookup":
+            lookup = target
+        elif intent == "pause" and statement:
+            correction = target
+
     # Only a standalone first-person declaration. Keep this drill local.
     if (not turn["flagged"] and re.search(
             r"(?:^|[.!?;]\s*)i(?:'m| am) (?:just )?stepping (?:out|outside)(?: now)?(?:[.!;]|$)",
@@ -302,21 +477,27 @@ def practice(current, words):
         flag = branch.turns[-1]["heard"]["flag"]
         if flag != "leaving" or not (lookup == SCARF or (correction and SCARF in names)):
             return branch, turn
+    def explain(line, topic=None, context="unclear"):
+        safe = copy.deepcopy(current)
+        safe.hear(words, unsure=True)
+        return safe, dict(words=words, lines=[line], paused=False, flagged=False, unknown=True,
+                          by=None, over=False, explain=True, topic_key=topic, context=context)
+
+    if quoted:
+        return explain("Please ask me directly. I haven't changed either answer.")
+    if resolved:
+        if intent in {"attribute", "outside", "guess"}:
+            return explain(UNAVAILABLE, target, intent)
+        if intent == "clarify" or (intent == "pause" and not statement):
+            return explain("Which answer do you mean? Please name one item.")
     if lookup:
+        if lookup not in active:
+            return explain(UNAVAILABLE, lookup, "paused")
         branch = copy.deepcopy(current)
         turn = ask(branch, lookup)
         turn.update(words=words, query=True)
         return branch, turn
 
-    def explain(line):
-        # Break the link to the previous reply, including for the next 'that'.
-        safe = copy.deepcopy(current)
-        safe.hear(words, unsure=True)
-        return safe, dict(words=words, lines=[line], paused=False, flagged=False, unknown=True,
-                          by=None, over=False, explain=True)
-
-    if re.search(r'["“”‘]|(?:^|\s)\x27(?!em\b)', words, re.I):
-        return explain("Please ask me directly. I haven't changed either answer.")
     if "?" not in words:
         # A fully identified correction only opens the reversible preview.
         # Vague objections still require a prior reply or explicit choice.
@@ -347,8 +528,7 @@ def practice(current, words):
         return explain("Which answer do you mean? Please name one item.")
     if len(names) > 1:
         corrected = corrected_objection(text) if not re.search(r'[?\"“”]', words) else None
-        if corrected in active and any((t.get("by") or {}).get("asked") == corrected
-                                       for t in current.turns if not t.get("unsure")):
+        if corrected in active and corrected in memory.heard:
             return pause_preview(current, words, active[corrected])
         if turn["by"] and re.search(r"\bi mean(?:t)?\b.*\bnot\b", text):
             return branch, turn
@@ -361,7 +541,10 @@ def practice(current, words):
     if OUTSIDE.search(text):
         if subject in active and re.search(r"\bleave (?:the |my )?(?:glasses|scarf) answer as it (?:is|was)$", text):
             return explain(f"I’ve left the {LABEL[subject]} answer as it was.")
-        return explain(UNAVAILABLE)
+        own_query = re.fullmatch(
+            r"(?:(?:did ruth say|do you know) )?where (?:are|is|i (?:put|left)|did i (?:put|leave)) "
+            r"my (?:keys?|wallet|purse|bag|watch|gloves?|mittens?|shoes?|coat|hat)", text)
+        return explain(UNAVAILABLE, context="outside_location" if own_query else "outside")
     if re.fullmatch(r"(?:please )?(?:don't|do not|never) " + SLOW, text):
         return explain("I haven't changed either answer.")
     if previous and re.fullmatch(
@@ -390,7 +573,7 @@ def practice(current, words):
         return current, dict(words=words, lines=["Take your time."], paused=False, flagged=False,
                              waiting=True, by=None, unknown=False, over=False)
     if subject and subject not in active:
-        return explain("That answer is already paused." if turn["paused"] else UNAVAILABLE)
+        return explain("That answer is already paused." if turn["paused"] else UNAVAILABLE, subject, "paused")
     if subject and subject in active:
         # The generic stop detector can pick up a trailing "don't tell me"
         # even when the speaker denied the objection or named another owner.
@@ -398,7 +581,7 @@ def practice(current, words):
                 or re.search(r"\b(?:not|isn't|wasn't) (?:actually )?(?:wrong|incorrect)\b", text)):
             return explain("I haven't changed either answer.")
         # An explicit location overrides recency only for a reply Joan heard.
-        heard = any((t.get("by") or {}).get("asked") == subject for t in current.turns if not t.get("unsure"))
+        heard = subject in memory.heard
         reject = choices.rejection_refers_to(words, active[subject]) or ("?" not in words and re.fullmatch(
             r"(?:please )?(?:pause|stop|withdraw) (?:the |that |my )?(?:"
             + PLACE[subject] + "|" + ITEM[subject] + r") (?:answer|reply)(?: please)?", text))
@@ -469,6 +652,7 @@ def rehearsal(data):
         turn = ask(phone, GLASSES)
         if turn["lines"] != [ANSWER] or not turn["by"]:
             raise RuntimeError("Missing family answer")
+        phone.dialogue.remember(turn)
         checkpoint, paused, focus, original = copy.deepcopy(phone), None, GLASSES, ""
         return turn
     if action == "tomorrow":
@@ -476,6 +660,7 @@ def rehearsal(data):
             raise ValueError("No choice yet")
         plan = copy.deepcopy(phone.next_plan)
         phone = Call(plan, "night", copy.deepcopy(plan), 1)
+        phone.dialogue = Dialogue()
         return check_replies(phone, None, focus, paused)
     if action in {"confirm", "dismiss"}:
         if pending is None:
@@ -527,6 +712,8 @@ def rehearsal(data):
         paused = action == "pause"
         if paused:
             phone.stop(choices.related(phone.active(), item))
+            phone.dialogue.last = None
+            phone.dialogue.topic, phone.dialogue.kind = focus, "paused"
         turn = dict(words=original, choice=action, lines=["I'll stop saying that."] if paused else ["I'll keep that answer."])
         return check_replies(phone, turn, focus, paused)
     if action != "answer" or paused is not None:

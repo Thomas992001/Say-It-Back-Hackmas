@@ -416,5 +416,97 @@ class Practice(unittest.TestCase):
             self.assertFalse(answer["paused"] or answer["by"], words)
 
 
+    def test_topic_and_last_delivery_are_independent(self):
+        a = self.act
+        self.assertEqual(a("answer", "Where did you say they were?")["lines"], [rehearse.ANSWER])
+        self.assertFalse(a("answer", "What material is my scarf?")["by"])
+        self.assertIsNone(rehearse.phone.dialogue.last)
+        self.assertEqual(rehearse.phone.dialogue.topic, rehearse.SCARF)
+        self.assertEqual(a("answer", "Where can I find it?")["lines"], [rehearse.OTHER])
+        self.assertFalse(a("answer", "Where are those?")["by"])
+
+    def test_replacement_has_one_final_subject(self):
+        for phrase, result in (
+                ("Where is my scarf? Sorry, I mean my readers.", rehearse.ANSWER),
+                ("Where are my glasses? Actually, where is my scarf?", rehearse.OTHER),
+                ("Never mind my scarf. Where are my specs now?", rehearse.ANSWER)):
+            self.act("start")
+            reply = self.act("answer", phrase)
+            self.assertEqual(reply["lines"], [result])
+            self.assertFalse(reply["paused"])
+            self.assertEqual(reply["words"], phrase)
+            self.assertEqual(self.act("answer", "Say that slower.")["lines"], [result])
+
+    def test_missing_and_outside_items_cannot_inherit_a_location(self):
+        for question in ("Where are my slippers?", "What about her scarf?",
+                         "Where are my glasses? I mean my boots.", "Where is my scarf pin?"):
+            self.act("start")
+            result = self.act("answer", question)
+            self.assertFalse(result["by"] or result["paused"])
+            self.assertFalse(self.act("answer", "Where are they?")["by"])
+        self.act("answer", "Where are my keys?")
+        self.assertEqual(self.act("answer", "I meant my scarf.")["lines"], [rehearse.OTHER])
+
+    def test_correction_cannot_change_question_type_or_reassign_there(self):
+        for prior, change in (("What colour is my scarf?", "Sorry, I meant my glasses."),
+                              ("Where is her scarf?", "I mean the scarf."),
+                              ("Where is my scarf?", "I removed my glasses from there."),
+                              ("Could my glasses be on the bed?", "I took my glasses from there.")):
+            self.act("start")
+            self.act("answer", rehearse.SCARF)
+            self.act("answer", prior)
+            result = self.act("answer", change)
+            self.assertFalse(result["by"] or result["paused"], change)
+            self.assertEqual(self.act("answer", rehearse.GLASSES)["lines"], [rehearse.ANSWER])
+
+    def test_checked_absence_after_switch_does_not_silence_other_item(self):
+        self.act("answer", "Where are my specs? Oh, I meant the scarf.")
+        p = self.act("answer", "I've checked and it's not there anymore.")
+        self.assertTrue(p["paused"])
+        self.assertEqual(p["subject"], "scarf")
+        self.assertEqual(p["passed"], [True, True])
+        self.assertFalse(self.act("probe", "Where is it?")["probe"]["by"])
+        self.assertEqual(self.act("probe", "Where are my spectacles?")["probe"]["lines"], [rehearse.ANSWER])
+        self.assertFalse(self.act("probe", "Where's the scarf?")["probe"]["by"])
+        self.assertEqual(self.act("tomorrow")["passed"], [True, True])
+        self.assertFalse(self.act("probe", "Where is it?")["probe"]["by"])
+
+    def test_discarded_preview_and_reference_reset(self):
+        self.act("answer", rehearse.SCARF)
+        p = self.act("answer", "Keep telling me about my scarf but pause the glasses answer.")
+        self.assertTrue(p["paused"])
+        self.assertEqual(p["subject"], "glasses")
+        self.act("probe", "What color is my scarf?")
+        self.assertEqual(rehearse.followup.dialogue.topic, rehearse.SCARF)
+        self.act("back")
+        self.assertIsNone(rehearse.followup)
+        self.assertEqual(rehearse.phone.dialogue.topic, rehearse.GLASSES)
+        self.assertFalse(self.act("keep")["paused"])
+        self.act("start")
+        self.assertEqual(rehearse.phone.dialogue.heard, {rehearse.GLASSES})
+
+    def test_last_correction_cannot_override_an_alarm_or_quotation(self):
+        for words in ("Where's the scarf? I mean my glasses.", "Wait, I meant my scarf."):
+            self.act("start")
+            self.assertTrue(self.act("answer", words + " I can't breathe.")["flagged"])
+            t = self.act("answer", '"' + words + '"')
+            self.assertFalse(t["by"] or t["paused"])
+        self.act("start")
+        result = self.act("answer", "Keep the glasses answer but pause the scarf answer.")
+        self.assertFalse(result["paused"] or result["by"])
+
+    def test_checking_keeps_the_last_spoken_location(self):
+        for wait in ("I'll check.", "Let me check.", "I'm still looking.", "Give me a second."):
+            for follow in ("Repeat the last answer.", "I moved them away."):
+                self.act("start")
+                self.assertTrue(self.act("answer", wait)["waiting"])
+                result = self.act("answer", follow)
+                if follow.startswith("Repeat"):
+                    self.assertEqual(result["lines"], [rehearse.ANSWER])
+                else:
+                    self.assertTrue(result["paused"])
+                    self.assertEqual(result["subject"], "glasses")
+
+
 if __name__ == "__main__":
     unittest.main()
