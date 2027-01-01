@@ -34,7 +34,8 @@ def every(plan: dict, kind: str, nights: int = 0) -> list[str]:
         replies += [_heard(flag=f) for f in ("leaving", "ring")]
         replies += [_heard(question=q) for q in (*night.ABOUT, "worry", "bother", "thanks", "who", "someone")]
         found |= dict.fromkeys(line for item in Call(plan, kind, nights=nights).active() for line in item["say"])
-        found |= dict.fromkeys(["I'll stop saying that.", f"I'll ask {plan['family'][0]} to check."])
+        found |= dict.fromkeys(["I'll stop saying that.", f"I'll ask {plan['family'][0]} to check.",
+                                "Take your time.", "I'll keep that answer."])
         found[f"Thank you for telling me, {plan['person']}."] = None
         replies.extend([_heard(question="interval"), _heard(question="previous_day")])
         for presses, heard in itertools.product(range(len(night.STEPS)), replies):

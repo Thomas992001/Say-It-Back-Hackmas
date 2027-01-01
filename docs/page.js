@@ -52,16 +52,21 @@ function clearCall() {
   hush();
   if (session) session.terminate();
   session = null;
+  // Release closures that could otherwise keep the last words after End & clear.
+  for (const id of ["undo","ask-own","back"]) el(id).onclick = null;
+  el("extra").hidden = true;
+  el("free").hidden = false;
   lines = [];
-  for (const id of ["question","reply","g-state","g-q","g-a","s-state","s-q","s-a","notice"]) el(id).textContent = "";
-  el("words").value = "";
-  for (const id of ["turn","form","results","after","next","real","loading"]) el(id).hidden = true;
+  for (const id of ["question","reply","g-state","g-q","g-a","s-state","s-q","s-a","notice","probe-q","probe-a"]) el(id).textContent = "";
+  el("custom").value = el("words").value = "";
+  el("free").querySelector("button").disabled = false;
+  for (const id of ["turn","form","results","after","next","real","loading","choice","retry","undo","probe","ask-own"]) el(id).hidden = true;
   phone.removeAttribute("data-stage");
 }
 function heading(text) {
   el("title").textContent = text;
   el("title").focus({preventScroll:true});
-  phone.scrollTop = 0;
+  phone.querySelector(".call").scrollTop = 0;
 }
 function unavailable() {
   if (!session && phone.dataset.stage === "offline") return;
@@ -90,13 +95,16 @@ function start() {
   }
   phone.dataset.stage = "opening";
   el("date").textContent = "Tonight";
+  el("notice").hidden = false;
   heading("You’re Joan.");
+  el("prompt").textContent = "The drawer is empty. Tell the phone in English.";
+  el("sample").hidden = false;
   el("turn").hidden = el("form").hidden = false;
   el("mic").hidden = !Recognition;
   showTurn("Where are my glasses?", [initial]);
   el("notice").textContent = "Loading the rules into this tab…";
   try {
-    const brain = session = new Worker("engine.js");
+    const brain = session = new Worker("engine.js?v=16");
     brain.onerror = () => { if (session === brain) unavailable(); };
     let started = false;
     brain.onmessage = ({data}) => {
@@ -125,6 +133,7 @@ function submit(text) {
     return;
   }
   endMic(); hush();
+  el("choice").hidden = el("after").hidden = true;
   el("listen").hidden = true;
   el("form").hidden = true;
   el("words").value = "";
@@ -132,25 +141,72 @@ function submit(text) {
   phone.dataset.stage = "waiting";
   ask({action:"answer",words:text.trim()});
 }
+function decide(action) {
+  if (!session || phone.dataset.stage === "waiting") return;
+  endMic(); hush();
+  phone.dataset.stage = "waiting";
+  for (const id of ["after","results","form","choice","listen"]) el(id).hidden = true;
+  el("notice").textContent = "Checking both answers…";
+  ask({action});
+}
+function sayMore() {
+  hush();
+  for (const id of ["results","choice","after","sample","listen"]) el(id).hidden = true;
+  el("turn").querySelector(".line").hidden = true;
+  el("prompt").textContent = "Ask about your glasses or scarf, or correct the last answer.";
+  el("notice").textContent = "";
+  heading("Go ahead, Joan.");
+  el("form").hidden = false;
+  phone.dataset.stage = "ready";
+  el("words").focus();
+}
 function result(answer) {
   if (!answer) return unavailable();
+  if (answer.back) return;
+  if (answer.probe) {
+    const reply = answer.probe;
+    el("probe-q").textContent = "“" + reply.words + "”";
+    el("probe-a").textContent = answer.suggest ? "Pause the " + answer.suggest + " answer for your follow-up questions?" : "“" + reply.lines.join(" ") + "”";
+    el("free").hidden = !!answer.suggest;
+    el("extra").hidden = !answer.suggest;
+    el("free").querySelector("button").disabled = false;
+    el("custom").value = "";
+    el(answer.suggest ? "confirm" : "custom").focus();
+    return;
+  }
   el("turn").hidden = el("after").hidden = false;
+  el("turn").querySelector(".line").hidden = !!answer.nextNight;
+  for (const id of ["retry","undo","next","real","choice","results","probe","ask-own"]) el(id).hidden = true;
   if (!answer.checks) {
     phone.dataset.stage = "unchanged";
-    heading(answer.flagged ? "Practice alert." : "That reply stayed active.");
-    showTurn(answer.words,answer.lines);
-    el("notice").textContent = answer.flagged ? "The request took priority. This phone cannot make calls." :
-      "The phone didn’t hear an objection to the glasses answer. Start over to try different words.";
+    const alert = answer.flagged;
+    const wait = answer.waiting;
+    const unclear = answer.decision === "uncertain";
+    const subject = answer.subject || "glasses";
+    el("clarify").textContent = "Should I stop giving the " + subject + " answer?";
+    heading(alert ? "Practice alert." : answer.by ? "Ruth’s answer" : answer.query ? "Let’s check." : wait ? "Take your time." : unclear ? "You decide, Joan." : "That reply stayed active.");
+    // Only a direct answer or a user choice should be presented as such.
+    const line = unclear ? "I’m not sure what you want me to change." : "I’ve left the " + subject + " answer as it was.";
+    showTurn(answer.words, alert || wait || answer.by || answer.query ? answer.lines : [line]);
+    el("notice").textContent = alert ? "This phone cannot make calls." : "";
+    el("choice").hidden = !!alert || !!wait || !!answer.by || (!!answer.query && !unclear);
+    el("retry").hidden = false;
+    el("retry").textContent = wait ? "Continue" : "Say more";
     return;
   }
   const ok = answer.passed.length === 2 && answer.passed.every(x=>x===true);
-  phone.dataset.stage = ok ? (answer.nextNight ? "tomorrow" : "paused") : "failed";
-  el("date").textContent = answer.nextNight ? "Next night" : "Tonight";
+  const paused = answer.paused;
+  const scarf = answer.subject === "scarf";
+  phone.dataset.stage = ok ? (answer.nextNight ? "tomorrow" : paused ? "paused" : "kept") : "failed";
+  el("date").textContent = answer.nextNight ? "Next night" : "Preview";
   el("results").hidden = false;
-  if (answer.nextNight) {
-    el("turn").querySelector(".line").hidden = true;
-  } else showTurn(answer.turn.words,answer.turn.lines);
-  const names = ["g","s"], labels = ["Old reply withheld","Scarf still answered"];
+  if (!answer.nextNight) {
+    showTurn(answer.turn.words,answer.turn.lines);
+    if (answer.turn.choice) {
+      el("question").textContent = "You chose “" + (paused ? "Pause it" : "Keep it") + "” for the " + answer.subject + ".";
+    }
+  }
+  const names = ["g","s"], labels = [paused && !scarf ? "Glasses withheld" : "Glasses still answered",paused && scarf ? "Scarf withheld" : "Scarf still answered"];
   names.forEach((key,i) => {
     const t = answer.checks[i], label = el(key+"-state");
     label.textContent = answer.passed[i] ? labels[i] : "Check failed";
@@ -158,13 +214,45 @@ function result(answer) {
     el(key+"-q").textContent = "“" + t.words + "”";
     el(key+"-a").textContent = "“" + t.lines.join(" ") + "”";
   });
-  heading(ok ? (answer.nextNight ? "Still paused the next night." : "Joan stopped one reply.") : "We couldn’t verify both replies.");
+  const now = (paused ? "Pause" : "Keep") + " the " + answer.subject + " answer?";
+  const later = paused ? "Still paused the next night." : "Still active the next night.";
+  heading(ok ? (answer.nextNight ? later : now) : "We couldn’t verify both replies.");
   el("notice").textContent = answer.nextNight ?
-    "A new call used the same fictional family book. End & clear discards this practice session." :
-    "The phone tried both questions again. This is a rehearsal. Nobody was contacted.";
+    "Simulated next night. End & clear discards this practice session." :
+    "You can still change your mind.";
   el("next").hidden = !ok || answer.nextNight;
+  el("next").textContent = "Yes, ask tomorrow →";
+  el("undo").hidden = !ok;
+  el("undo").textContent = paused ? "Undo pause" : "Pause instead";
+  el("undo").onclick = () => decide(paused ? "keep" : "pause");
   el("real").hidden = !answer.nextNight;
+  el("ask-own").hidden = !ok;
+  el("ask-own").textContent = "Ask your own";
+  el("undo").setAttribute("aria-label", el("undo").textContent + " for the " + answer.subject);
+  el("probe-q").textContent = el("probe-a").textContent = el("custom").value = "";
+  el("ask-own").onclick = () => {
+    hush();
+    el("results").hidden = el("after").hidden = el("notice").hidden = true;
+    el("turn").querySelector(".line").hidden = true;
+    el("probe").hidden = false;
+    heading(answer.nextNight ? "Next night" : "Tonight’s preview");
+    el("custom").focus();
+  };
+  el("back").onclick = () => {
+    ask({action:"back"});
+    el("probe").hidden = true;
+    el("free").hidden = false;
+    el("extra").hidden = true;
+    el("probe-q").textContent = el("probe-a").textContent = el("custom").value = "";
+    el("notice").hidden = el("after").hidden = el("results").hidden = false;
+    el("turn").querySelector(".line").hidden = !!answer.nextNight;
+    heading(answer.nextNight ? later : now);
+    el("ask-own").focus();
+  };
 }
+for (const id of ["keep","pause"]) el(id).onclick = () => decide(id);
+el("retry").onclick = sayMore;
+
 function requestVoice() {
   if (!session || el("form").hidden) return;
   const ear = recognition = new Recognition();
@@ -203,14 +291,23 @@ el("listen").onclick = () => {
   if (recognition) endMic();
   if (player) hush(); else read();
 };
+for (const action of ["confirm","dismiss"]) el(action).onclick = () => {
+  if (el("extra").hidden) return;
+  el("extra").hidden = true;
+  ask({action});
+};
+el("free").onsubmit = e => {
+  e.preventDefault();
+  const words = el("custom").value.trim();
+  const button = el("free").querySelector("button");
+  if (!words || button.disabled) return;
+  button.disabled = true;
+  ask({action:"probe",words});
+};
 el("form").onsubmit = e => { e.preventDefault(); submit(el("words").value); };
 el("sample").onclick = () => submit("That's wrong.");
-el("next").onclick = () => {
-  hush();
-  el("listen").hidden = el("next").hidden = true;
-  el("notice").textContent = "Opening a fresh call with the same practice book…";
-  ask({action:"tomorrow"});
-};
+el("next").onclick = () => decide("tomorrow");
+
 el("mic").onclick = () => {
   hush();
   if (!recognition) return consent.showModal();

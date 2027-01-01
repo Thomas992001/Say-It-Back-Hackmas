@@ -54,10 +54,35 @@ def check_recording(number):
     assert not control["paused"] and "checks" not in control
 
 
+def check_comparison():
+    """Keep the local experiment and the historical Fly receipts distinct."""
+    trial = read("timelines.json")
+    assert trial["verified"] and trial["fresh_reader_process"] and trial["distinct_calls"]
+    assert trial["status"]["model"] and not trial["status"]["sprite"] and not trial["status"]["voice"]
+    for key, turns in trial["arms"].items():
+        first, wait, choice, after, other = turns
+        assert all(t["listener"] == "claude" and not t["trouble"] and not t["woke"] for t in turns)
+        assert first["said"] == after["said"] and first["reply"] == [rehearse.ANSWER]
+        assert choice["disputed"] == (key == "pause") and wait["reply"] == ["Take your time."]
+        assert choice["phase"] == "writer" and after["phase"] == "reader" and after["recovered_turns"] == 3
+        assert other["reply"] == [rehearse.OTHER] and other["by"] == "Ruth"
+        assert after["unknown"] == (key == "pause")
+        assert (after["reply"] == [rehearse.ANSWER]) == (key == "keep")
+        phone = rehearse.new_night()
+        assert rehearse.ask(phone, first["said"])["lines"] == first["reply"]
+        assert rehearse.ask(phone, wait["said"])["lines"] == wait["reply"]
+        assert rehearse.ask(phone, choice["said"])["paused"] == choice["disputed"]
+        assert rehearse.ask(phone, after["said"])["lines"] == after["reply"]
+        assert rehearse.ask(phone, other["said"])["lines"] == other["reply"]
+    assert set(trial["arms"]) == {"keep", "pause"}
+    print("Local Claude transcripts and replays agree on the two decisions.")
+
+
 if __name__ == "__main__":
     if not __debug__:
         sys.exit("Please run without -O so the assertions run.")
     verify_files()
+    check_comparison()
     for i in (1, 2):
         check_recording(i)
     print("Both stored traces and local replays agree on the objection. The scarf control stayed active.")

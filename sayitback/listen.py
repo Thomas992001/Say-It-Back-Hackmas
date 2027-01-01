@@ -125,9 +125,17 @@ OLD_DEPARTURE = re.compile(
     r"\b(i was (just |about to )?(going out|heading|leaving|outside|on my way|at the|waiting|standing|walking|setting off)|"
     r"(had|used to have) (my |the )?(shoes|coat|boots) on)\b")
 NOT_WEARING = re.compile(
-    r"\bput(?:ting)? (?:my |the )?(?:coat|boots|shoes) (?:back )?away\b|"
-    r"\b((not|don'?t|haven'?t|never|didn'?t) (put(ting)?|have|got|need|wear(ing)?)|"
-    r"(coat|boots|shoes) (is |are )?on (the|my|a) (chair|bed|hook|floor|table|rack))\b")
+    r"\bput(?:ting)? (?:my |the )?(?:coat|boots|shoes|hat|gloves|scarf) (?:back )?away\b|"
+    r"\b(not|don'?t|haven'?t|never|didn'?t) (put(ting)?|have|got|need|wear(ing)?)\b")
+# Clothing can be a container ("in my coat pocket") or a stored object.
+# Remove just the location phrase, so a separate departure still counts.
+GARMENT_LOCATION = re.compile(
+    r"\bcoat(?:'s)? (?:(?:left|right|inside|inner|outside|outer|front|back|breast) ){0,2}pockets?\b|"
+    r"\b(?:coat|shoes|boots|hat|scarf|gloves)(?:'s| (?:is|are|was|were)(?:n't)?)?"
+    r"(?: (?:not|still|there|hanging|lying|sitting|back|right|over)){0,3} (?:on|in|inside|into|under) "
+    r"(?:(?:the|my|a|that|this|our) )?(?:\w+ ){0,2}"
+    r"(?:chair|sofa|couch|shelf|armchair|bed|hook|floor|table|rack|bench|peg|dresser|counter|"
+    r"drawer|wardrobe|cupboard|closet|basket|bag|box|suitcase|pocket)\b")
 NO_REQUEST = re.compile(
     r"\b(nobody|no one|no-one|not|isn'?t|wasn'?t|aren'?t|didn'?t|doesn'?t|don'?t|never|no longer|hasn'?t)\b"
     r".{0,24}\b(ask(ing|ed)?|want(s|ed)?|request(ing|ed)?|need(s|ed)?|pay|send)\b")
@@ -210,7 +218,12 @@ def reconcile_alarm(text: str, rule_flag: str, model_flag: str) -> str:
         # A recurring sound ("when someone rings ...") is not a report of
         # an intruder at the door now. Keep unrelated danger clauses intact.
         sound_description = re.search(r"\bwhen (?:someone|somebody|anyone|a visitor) (?:rings?|presses?|uses?)\b", p)
+        action = GARMENT_LOCATION.sub(" ", p)
+        if action != p:
+            evidence.setdefault("leaving", False)
         danger = [m for pattern in (URGENT, DANGER, ILL) for m in pattern.finditer(p)
+                  if not (m.group() == "on the floor" and any(g.start() <= m.start() < g.end()
+                                                              for g in GARMENT_LOCATION.finditer(p)))
                   if not (pattern is DANGER and sound_description and m.start() >= sound_description.start()
                           and re.search(r"\b(?:bell|button|doorbell)\b", m.group()))]
         if (not past or re.search(r"\bstill (on the floor|can'?t)\b", p)) and any(not _negated(m) for m in danger):
@@ -260,7 +273,7 @@ def reconcile_alarm(text: str, rule_flag: str, model_flag: str) -> str:
         if STAY.search(p):
             evidence["leaving"] = False
             last_action = "leaving"
-        elif LEAVING.search(p) or OLD_DEPARTURE.search(p) or re.search(
+        elif LEAVING.search(action) or OLD_DEPARTURE.search(p) or re.search(
                 r"\b(?:halfway (?:out|down|up|to|along|across)|stepping (?:out|onto)|walking out|on my way (?:out|to)|"
                 r"(?:i'm|i am) (?:already )?(?:down|up|on|in) (?:the |my )?(?:road|street|pavement))\b", p):
             last_action = "leaving"
@@ -310,7 +323,11 @@ def night_notes(heard: "Heard", text: str) -> None:
     if heard.question == "place" and not HOSPITAL.search(text):        # "where" something else is
         heard.question = "other"
     for name, pattern in NIGHT_TOPIC:
-        if pattern.search(text) and not (name == "go_home" and HOSPITAL.search(text)):
+        # An apology can introduce a totally different question or correction.
+        subject = text
+        if name == "bother" and not re.fullmatch(r"(?:oh |i'm |i am |so |very )*sorry[!. ]*", text):
+            subject = re.sub(r"\bsorry\b", "", text)
+        if pattern.search(subject) and not (name == "go_home" and HOSPITAL.search(text)):
             heard.question = name
             return
     if THANKS.match(text) and not heard.question:

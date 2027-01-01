@@ -11,21 +11,24 @@ Joan can ask the same question a dozen times at night. Her daughter Ruth is asle
 ## Try to break it
 
 1. Open the [rehearsal](https://thomas992001.github.io/Say-It-Back-Hackmas/). The phone says Joan’s glasses are in the kitchen drawer. Interrupt it in your own words. The microphone is optional.
-2. The phone tries *spectacles* and *scarf*. A successful objection blocks the first answer and leaves the second alone. Choose **Ask again tomorrow** to run both checks on a fresh call.
-3. Start over. This time object to the scarf instead of the glasses. The phone should leave the glasses answer active. An unrecognised objection is a miss. The interface shows both checks before claiming success.
+2. The phone tries *spectacles* and *scarf*. A successful objection blocks the first answer and leaves the second alone. Review the preview, undo it if needed, then choose **Yes, ask tomorrow** to run both checks on a fresh call. **Ask your own** accepts unscripted follow-ups on either night. You can challenge another answer there without changing the comparison behind it.
+3. End the call and start over. Ask “Where is my scarf?”, choose **Say more**, then say “There’s nothing on the chair.” The phone should leave the glasses answer active. An unrecognised objection is a miss. The interface shows both checks before claiming success.
+
+4. Try the opposite decision. Ask the phone to keep the answer. If it is unsure, choose **Keep it** or **Pause it**, or use **Say more**. A button choice is labelled separately from speech.
 
 ## What ran where
 
 | Experience | Listener | What it demonstrates |
 |---|---|---|
 | [Private Sprite, run one](docs/field1.json) and [run two](docs/field2.json) | **Anthropic (Claude) via a Sprites connector** | A real cold stop between objection and follow-up. Both text runs restored two turns, withheld the drawer reply and answered the scarf question. |
+| [Current local comparison](docs/timelines.json) | Claude via direct API, text only | Two separate fictional calls, one pause and one keep. After process exit a fresh local process restored three turns per call. We used the exact same spectacles question before and after, then checked the scarf. Rules also passed this pair. |
 | [Public practice call](https://thomas992001.github.io/Say-It-Back-Hackmas/) | Python word rules in the visitor’s tab | The same call and answer-selection logic, including a simulated next night. It makes no request to the private agent. |
 | [Earlier local recording](docs/phone.mp4) | Deepgram speech and Claude, direct API calls | A synthetic microphone clip, real recognition and the two actual replies. Captions are built in. |
 | [Full app](web/index.html) | Rules by default, optional configured services | A whole night, an evening plan change, a morning review, three-night previews and withdrawal. |
 
 The Sprite stores a text diary and tracks the exact edition of each paused answer in the same family rehearsal. The [listener](sayitback/model.py) interprets intent and links follow-ups to earlier topics. The [call](sayitback/call.py) chooses what Joan actually hears from the plan and approved replies. The [diary](sayitback/diary.py) can rebuild a call from the recorded events. A withdrawn answer is excluded from future choices. Its history is retained.
 
-The [tested runtime](https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/5d77efef8055c306af3dd106a2fa277d06de7f9d) is preserved in the first commit. [File hashes](docs/runtime.json) identify all 34 runtime files. The two rephrased questions after cold stops took 6.97 and 6.74 seconds including the client network. These are two observations. The current source adds follow-up handling, clearer practice and microphone notices, prerecorded lines and the browser experience. Those changes were checked locally.
+The [tested runtime](https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/5d77efef8055c306af3dd106a2fa277d06de7f9d) is preserved in the first commit. [File hashes](docs/runtime.json) identify all 34 runtime files. The two rephrased questions after cold stops took 6.97 and 6.74 seconds including the client network. These are two observations. The current source adds follow-up handling, clearer practice and microphone notices, prerecorded lines and the browser experience. Those changes were checked locally. The public page runs independently of the private Sprite. Its recording and cold-start results are historical evidence. The current two-branch experiment was run locally.
 
 ## Run the full app with no keys
 

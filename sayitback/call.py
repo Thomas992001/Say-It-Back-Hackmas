@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from . import night, rehearsal, followup
+from . import night, rehearsal, followup, match
 from .decide import Verdict, judge, objects, settle_times
 from .family import CALL_AT, DAYS, spoken_time
 from .listen import Heard, listen, reconcile_alarm
@@ -16,6 +16,21 @@ MISSES_ALLOWED = 2
 SILENCES_ALLOWED = 3
 EMERGENCY_NUMBER = "999"
 CHECKING = "Let me check that."      # said at once, while her words are being worked out
+
+# Only a short wait or a check may bridge a family answer and its objection.
+# No catch-all for unknown turns: a new object, person or alarm ends the link.
+_HOLD = re.compile(
+    r"(?:(?:oh|ok|okay|just|please|sorry|wait|hang on|hold on|give me|give us|for|"
+    r"(?:one|a) (?:sec|second|minute|moment)) )*"
+    r"(?:wait|hold on|hang on|(?:one|a) (?:sec|second|minute|moment)|"
+    r"(?:let me|i'll|i will) (?:just )?(?:check|look|have a look|take a look|see)|"
+    r"(?:i'm|i am) (?:still |just )?(?:checking|looking))"
+    r"(?: (?:there|in there|it|that|first|now|again|please|a second|a minute|a moment))*")
+_KEEP_REQUEST = re.compile(
+    r"(?:(?:no|yes|please|actually|wait|oh|sorry) )*"
+    r"(?:(?:i )?(?:don't|do not|never) (?:want you to )?(?:stop|pause)(?: (?:saying|telling me|repeating))?"
+    r"|keep (?:saying|repeating|telling me|using)|(?:keep|leave))"
+    r" (?:that|it|this|the answer|that answer|that reply)(?: (?:active|as it is|please))*")
 
 
 def quoted(said: str) -> str:
@@ -116,6 +131,27 @@ class Call:
                 row.pop("taught", None)
                 row.pop("taught_id", None)
 
+    def _recent_answer(self):
+        for turn in reversed(self.turns[-3:]):
+            if turn.get("topic") == "checking":
+                continue
+            source = turn.get("by")
+            if source and not turn.get("unsure"):
+                return next((a for a in self.active() if a["asked"][0] == source["asked"]), None)
+            break
+        return None
+
+    def _named_correction(self, said):
+        # Only an explicit, unique reference may jump back across a subject change.
+        request = re.fullmatch(
+            r"(?:no[, ]+)?(?:you (?:were|are)|you’re|you're|that was|that's) wrong about "
+            r"(?:(?:the|my) )?([\w ]+)[.! ]*", said.strip().lower())
+        if not request:
+            return None
+        recently_heard = {(t.get("by") or {}).get("asked") for t in self.turns[-5:] if not t.get("unsure")}
+        candidates = [a for a in self.active() if a["asked"][0] in recently_heard]
+        return match.choose(candidates, "Where is my " + request[1] + "?", 0)
+
     def hear(self, said: str, by_model: Heard | None = None, unsure: bool = False) -> dict:
         """`by_model` is a model's notes on the same words. `unsure`: a day or a number was hard to make out."""
         if self.over:
@@ -126,17 +162,25 @@ class Call:
             heard = settle_times(by_model, by_rules)
             if self.kind != "night" and by_rules.flag in ("urgent", "scam", "leaving"):
                 heard.flag = by_rules.flag
-        dispute = None
+        dispute = previous = None
+        checking = keeping = False
         if self.kind == "night":
             heard.flag = reconcile_alarm(said, by_rules.flag, by_model.flag if by_model else "")
             followup.resolve(said, heard, self.turns, self.plan | {"answers": self.active()}, self.now, unsure=unsure)
-            if self.turns and not heard.flag and not unsure:
-                previous = self.turns[-1].get("by")
+            if not heard.flag and not unsure:
+                previous = self._named_correction(said) or self._recent_answer()
+                if heard.question == "bother" and by_rules.question != "bother" and re.search(r"\bsorry\b", said, re.I):
+                    heard.question = by_rules.question or "other"
                 if previous:
-                    dispute = next((a for a in self.active() if a["asked"][0] == previous["asked"]), None)
-            if dispute:
-                if not rehearsal.rejection_refers_to(said, dispute, model_reject=heard.relation == "reject"):
-                    dispute = None
+                    words = re.sub(r"[\s,!.?…—]+", " ", said.lower().replace("’", "'")).strip()
+                    checking = bool(_HOLD.fullmatch(words) or re.fullmatch(
+                        r"(?:(?:hang on|hold on|wait|one moment|just a minute)(?: love| dear)? )?"
+                        r"i (?:haven't|have not) (?:even )?(?:looked|checked)(?: (?:in )?there)? yet", words))
+                    keeping = bool(_KEEP_REQUEST.fullmatch(words))
+                    if checking or keeping:
+                        heard.same, heard.question = 0, "checking" if checking else "kept"
+                    elif rehearsal.rejection_refers_to(said, previous, model_reject=heard.relation == "reject"):
+                        dispute = previous
             if dispute:
                 self.stop(rehearsal.related(self.active() + self.next_plan["answers"], dispute))
                 heard.same, heard.question = 0, "other"
@@ -148,21 +192,44 @@ class Call:
             verdict = Verdict("unclear")
         self.confirmed |= set(verdict.got)
         by = None                                     # the plan's own facts come first, then her family's words
-        if self.kind == "night" and not dispute and not heard.question.startswith("order:") and heard.question not in night.FACTS and (heard.same or heard.question not in night.WEEKLY) and (
+        if self.kind == "night" and not (checking or keeping or dispute) and not heard.question.startswith("order:") and heard.question not in night.FACTS and (heard.same or heard.question not in night.WEEKLY) and (
                 verdict.label in ("question", "unclear") or verdict.label == "ring" and night.for_another(self, said)):
-            by = rehearsal.select(self.active(), said, self.now.date(), heard.same, trusted=heard.checked, verified=heard.verified)
-        if not by and not dispute and not heard.flag and self.kind == "night" and self.turns:
-            previous = self.turns[-1].get("by")
-            if previous and re.fullmatch(
-                    r"(?:please |could you |can you |sorry |would you )*(?:one more time|say (?:it|that) again|"
-                    r"repeat (?:it|that|your answer)|pardon)(?: please)?", re.sub(r"[,!.?]", "", said.lower()).strip()):
-                by = next((a for a in self.active() if a["asked"][0] == previous["asked"]), None)
-                if by:
-                    heard.relation = "repeat"
+            query = said
+            if self.plan.get("practice"):
+                # Joan's two fictional objects have ordinary nicknames. Do not
+                # collapse reading and everyday pairs in a real family book.
+                query = re.sub(r"\b(?:reading (?:specs|glasses|spectacles)|eyeglasses)\b", "glasses", query, flags=re.I)
+                query = re.sub(r"\b(?:winter|wool|woollen) scarf\b", "scarf", query, flags=re.I)
+                query = re.sub(r"\bscarf (?:that )?i wear (?:a?round|on) my neck\b", "scarf", query, flags=re.I)
+                query = re.sub(r"^(?:(?:oh )?dear|love|it's (?:cold|chilly)(?:, dear)?|sorry to ask again,? but)[,.! ]+", "", query, flags=re.I)
+                # A correction to the question selects a subject, not a new fact.
+                corrected = re.fullmatch(
+                    r"(?:(?:sorry|no|actually)[, ]+)*i mean(?:t)? (?:my |the )?(glasses|scarf|specs|spectacles)"
+                    r"[, ]+not (?:the |my )?(?:glasses|scarf|specs|spectacles)[.!? ]*", query, re.I)
+                missing = re.fullmatch(
+                    r"i (?:can't|cannot|couldn't) find (?:my |the )?(glasses|scarf|specs|spectacles)[.,! ]+"
+                    r"(?:any (?:clue|idea) |do you know )?where (?:i (?:left|put) (?:'em|them|it)|they are|it is)[?!. ]*",
+                    query, re.I)
+                if corrected or missing:
+                    query = "Where is my " + (corrected or missing)[1] + "?"
+                brief = re.fullmatch(r"(?:and |what about |how about )(?:my |the )?([\w ]+)\??", query.lower())
+                if brief and previous and match._describe(previous["asked"][0])[1] == "location":
+                    query = "Where is my " + brief[1] + "?"
+            by = rehearsal.select(self.active(), query, self.now.date(), heard.same, trusted=heard.checked, verified=heard.verified)
+        if previous and not (by or dispute or checking or keeping or heard.flag):
+            if re.fullmatch(
+                    r"(?:please |could you |can you |sorry |i didn't catch that |would you )*(?:one more time|say (?:it|that) (?:again|one more time)|"
+                    r"repeat (?:it|that|your answer)|pardon)(?: please| slowly)*", re.sub(r"[,!.?]", "", said.lower().replace("’", "'")).strip()):
+                by = previous
+                heard.relation = "repeat"
         woken = sum(m["when"] == "now" for m in self.family)
         at = self.now
         lost = self.kind == "night" and by_model is None and not heard.flag and (verdict.label == "unclear" or heard.question == "other")
-        if dispute:
+        if checking:
+            reply = ["Take your time."]
+        elif keeping:
+            reply = ["I'll keep that answer."]
+        elif dispute:
             self.tell("soon", f'Please check the answer to “{dispute["asked"][0]}” before reusing it. Joan said: {quoted(said)}')
             reply = ["I'll stop saying that.", f"I'll ask {self.first_contact} to check."]
         else:

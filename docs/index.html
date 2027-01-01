@@ -12,8 +12,8 @@
 <meta property="og:description" content="The phone keeps saying kitchen drawer. Joan has checked. Can she stop just that answer, even after a cold restart?">
 <meta property="og:image" content="https://thomas992001.github.io/Say-It-Back-Hackmas/cover.png">
 <link rel="icon" href="moon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="page.css">
-<script src="page.js" defer></script>
+<link rel="stylesheet" href="page.css?v=16">
+<script src="page.js?v=16" defer></script>
 </head>
 <body>
 <a class="skip" href="#start">Skip to the phone</a>
@@ -39,7 +39,7 @@
 <div>
 <p class="kicker">From a private Fly Sprite &nbsp; / &nbsp; 01 Jan 2027</p>
 <h2 id="proof-heading">What survives a restart?</h2>
-<p>Ruth’s saved answers live on the Sprite. So does Joan’s right to pause one. We stopped the machine after her objection, then asked the same question using a different word.</p>
+<p>In this earlier text test, Ruth’s saved answers lived on the Sprite. So did Joan’s right to pause one. We stopped the machine after her objection, then asked the same question using a different word.</p>
 <p>Claude interpreted the question through a Sprites connector. The phone checked the saved answer before speaking. No family received a call.</p>
 <a class="under" href="field2.json">Read the recorded responses <span aria-hidden="true">↗</span></a>
 </div>
@@ -53,6 +53,21 @@
 <div class="small">6.74 s for the first answer after restart, including the network. <a href="field1.json">See run 1</a></div>
 </article>
 </section>
+<section class="wrap compare" aria-labelledby="compare-title">
+<p class="kicker">Current version &nbsp; / &nbsp; Local Claude test · Text only</p>
+<h2 id="compare-title">Same question. Two decisions.</h2>
+<p>In both calls Joan asked, “Where are my spectacles?” Both times she heard “kitchen drawer.” She asked for a moment to check. Then she made a different choice.</p>
+<div class="branches">
+<article><h3>“No. I don’t want you to stop saying that.”</h3>
+<p class="small">After a process restart</p>
+<p>“Your glasses are in the kitchen drawer.”</p></article>
+<article><h3>“The kitchen drawer is empty. Please stop saying that.”</h3>
+<p class="small">After a process restart</p>
+<p>“I don’t know that one. I’ll ask Ruth.”</p></article>
+</div>
+<p>We asked the exact same question again. Both calls still placed her scarf on the blue chair. A new local process read each diary. The rules alone also passed both tests.</p>
+<a class="under" href="timelines.json">Inspect all ten Claude turns ↗</a>
+</section>
 <section class="wrap film" id="film" aria-labelledby="film-heading">
 <video controls playsinline preload="none" poster="poster.jpg" aria-label="23-second recording with captions of the fictional bedroom phone" src="phone.mp4"><a href="phone.mp4">Download the short film</a></video>
 <div><p class="kicker">The voice test &nbsp; / &nbsp; 23 seconds</p>
@@ -63,7 +78,7 @@
 <section class="wrap more">
 <h2>Behind the phone</h2>
 <details id="privacy"><summary>What happens to my words?</summary><p>This page runs the phone’s Python rules in your browser. Typed words stay in that tab. Resetting ends the worker and clears the display. There’s no account, analytics script or contact list. GitHub Pages serves the files and receives normal page requests. Use invented details only.</p><p>The optional microphone uses your browser’s recognition service. It may send audio to its provider. You can decline and type or use the example. The recorded replies are synthetic. No real person is called, messaged or monitored.</p></details>
-<details><summary>Where does the AI run?</summary><p>The full agent runs on a private Fly.io Sprite. Its Anthropic connector lets Claude interpret words without putting an API key on the Sprite. A local check decides whether the family’s answer is still allowed. Its text diary saves fictional calls and objections across cold starts. Pausing a reply leaves its history intact.</p><p>The public rehearsal uses the same call logic in a browser worker, with the rule-based listener. It never forwards your words to that Sprite. The two recorded tests above used the Claude connector with text. The video shows a separate voice test.</p><a href="runtime.json">Inspect the tested build</a></details>
+<details><summary>Where does the AI run?</summary><p>We tested an earlier version of the agent on a private Fly.io Sprite. Its Anthropic connector lets Claude interpret words without putting an API key on the Sprite. A local check decides whether the family’s answer is still allowed. Its text diary saves fictional calls and objections across cold starts. Pausing a reply leaves its history intact.</p><p>The public rehearsal uses the same call logic in a browser worker, with the rule-based listener. It never forwards your words to that Sprite. The earlier Sprite runs used the Claude connector with text. The newer comparison used Claude locally. The video shows a separate voice test.</p><a href="runtime.json">Inspect the tested build</a></details>
 <details><summary>Who is this for?</summary><p>It’s a prototype for someone who wants to ask the same question again without waking a relative. Joan and Ruth are fictional. We haven’t tested it with older adults. It can miss an objection or misunderstand speech. It cannot provide medical advice or get emergency help.</p></details>
 </section>
 </div>
@@ -74,23 +89,34 @@
 </div>
 <dialog id="phone" aria-labelledby="title">
 <div class="bar"><div class="brand"><img src="moon.svg" width="30" height="30" alt="">Joan’s phone</div><button type="button" id="close">End &amp; clear</button></div>
-<div class="call">
+<div class="call" tabindex="0" role="region" aria-label="Conversation and checks">
 <div class="live"><span id="date">Tonight</span><span>Browser rules · Fictional call</span></div>
 <h2 id="title" tabindex="-1">Getting the phone ready…</h2>
 <p id="loading" role="status">Loading Python into this tab. You can also <a href="phone.mp4">watch the captioned recording</a>.</p>
 <div id="turn" hidden>
 <div class="line"><p id="question"></p><div class="reply"><p id="reply"></p><button type="button" id="listen" hidden>Listen</button></div></div>
 <form id="form" hidden>
-<label for="words">The drawer is empty. Tell the phone in English.</label>
+<label id="prompt" for="words">The drawer is empty. Tell the phone in English.</label>
 <div class="input"><input id="words" aria-describedby="data" autocomplete="off" placeholder="Type what Joan would say" maxlength="240" required spellcheck="false"><button class="dark main" type="submit">Send</button></div>
 <div class="options"><button type="button" id="mic" class="mic" hidden>Use my voice</button><button type="button" id="sample" class="under">Try “That’s wrong.”</button></div>
 <p class="small" id="data">Fictional details only. Typed words stay in this tab.</p>
 </form>
+<div id="choice" hidden>
+<p id="clarify">Should I stop giving the kitchen drawer answer?</p>
+<div class="options"><button type="button" class="main dark" id="pause">Pause it</button><button type="button" class="main keep" id="keep">Keep it</button></div>
+</div>
+<div id="probe" hidden><h3>Try your own question</h3>
+<p id="probe-q"></p><p id="probe-a" role="status"></p>
+<form id="free"><label for="custom">Ask about either item in English.</label>
+<div class="input"><input id="custom" autocomplete="off" maxlength="240" placeholder="Ask in your own words" required><button class="main dark" type="submit">Ask</button></div></form>
+<div class="options" id="extra" hidden><button type="button" class="main dark" id="confirm">Pause it here</button><button type="button" class="under" id="dismiss">Keep it</button></div>
+<p class="small">Changes here last until you go back to the two checks.</p>
+<button type="button" class="under" id="back">Back to both checks</button></div>
 <div id="results" hidden><div class="checks"><article><h3 id="g-state"></h3><p id="g-q"></p><p id="g-a"></p></article><article><h3 id="s-state"></h3><p id="s-q"></p><p id="s-a"></p></article></div></div>
 </div>
 <p role="status" id="notice"></p>
-<div class="actions" id="after" hidden><button type="button" class="main dark" id="next" hidden>Ask again tomorrow →</button><button type="button" class="under" id="reset">Start over</button><a class="under" id="real" href="#test" hidden>See the Sprite test ↓</a></div>
 </div>
+<div class="actions" id="after" hidden><button type="button" class="under" id="ask-own" hidden>Ask your own</button><button type="button" class="under" id="undo" hidden>Undo pause</button><button type="button" class="under" id="retry" hidden>Say more</button><button type="button" class="main dark" id="next" hidden>Ask again tomorrow →</button><button type="button" class="under" id="reset">Start over</button><a class="under" id="real" href="#test" hidden>See the Sprite test ↓</a></div>
 </dialog>
 <dialog id="consent" aria-labelledby="permission"><div class="call">
 <h2 id="permission">Use your microphone?</h2>

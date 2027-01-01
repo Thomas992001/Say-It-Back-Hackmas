@@ -16,70 +16,168 @@ _WEEKDAY = re.compile(r"\b(" + "|".join(DAYS) + r")\b", re.I)
 _REJECT = re.compile(r"\b(?:that(?:'s| is| was) (?:not (?:right|true|correct)|wrong|out of date)|you(?:'re| are) wrong|that's not where|stop (?:telling me|saying) that|(?:they(?:'re| are)|it(?:'s| is)) (?:not|no longer) (?:there|here|in\b)|(?:they aren't|it isn't) (?:there|here)|(?:drawer|box|shelf) (?:is |was )?empty|(?:i )?(?:looked|checked).{0,36}\b(?:nothing|empty|no luck|not there|not in there))\b", re.I)
 
 
-def rejection_refers_to(text, item, *, model_reject=False):
-    text = " ".join(text.lower().replace("’", "'").split())
-    if re.search(r"\b(?:if|suppose|what if|just kidding|only joking|don't stop|do not stop|not wrong|"
-                 r"for example|i didn't say|i never said|not saying|didn't mean|said that it was wrong|"
-                 r"(?:not|isn't) true that|(?:that|it)(?:'s| is) (?:fine|right|correct|okay|ok)|"
-                 r"i agree with you|(?:says?|said|saying|quoting) [\"“']?that(?:'s| is) wrong|"
-                 r"(?:isn't|not) (?:actually )?empty)\b", text):
-        return False
-    # A complaint about a different object or container cannot retire this reply,
-    # even when the listener marked it as an objection. Check before any trigger.
-    _, role, objects = match._describe(item["asked"][0])
-    if role == "location" and re.fullmatch(
-            r"that(?:'s| is) where (?:it|they) used to (?:live|be|go)[.,! ]+"
-            r"i (?:keep|put|leave|store) (?:it|them) (?:by|with|on|under|in|near) [\w' ]+ now[.! ]*", text):
-        # New location is evidence against the old one. Never adopt it as a fact.
-        return True
-    context = objects | match._describe(" ".join(item.get("say", ())))[2]
-    context |= {"answer", "reply", "plan", "information", "mistake", "time", "day", "date"}
-    complaint = re.split(r"[.!?,] *(?:maybe|perhaps|possibly)\b", text, maxsplit=1)[0]
-    for noun in re.finditer(
-            r"\b(?:the|my|this|that|your|his|her|their) "
-            r"((?!(?:is|was|are|were|it|they|you|i|the|my|not|again|anymore|please)\b)[\w']+(?: [\w']+){0,4}?)"
-            r"(?='s empty\b| (?:is|are|was|were|isn't|aren't|wasn't|weren't|has|have|again|please|anymore)\b|[.,!?]|$)", complaint):
-        terms = match._describe(noun[1])[2]
-        if terms and (not terms & context or noun[0].split()[0] in {"his", "her", "their"} - context):
-            return False
-    if re.fullmatch(r"(?:no[, ]+)?(?:wrong|incorrect|not there|empty|nothing there)[.! ]*", text):
-        return True
-    if re.search(r"\b(?:drawer|box|shelf|cupboard|bag|bowl|pocket)'s (?:completely )?empty\b", text):
-        return True
-    if re.fullmatch(r"(?:please |oh |no )*(?:stop|enough|stop it|stop that)(?: please)?[.! ]*", text.strip()):
-        return True
-    if re.search(r"\b(?:don'?t|do not) (?:keep|go on) (?:saying|repeating|telling me) (?:it|that|this)\b", text):
-        return True
-    if re.search(r"\b(?:can|would|could|will) you (?:please )?(?:stop|quit) (?:saying|telling|repeating)\b", text):
-        return True
-    if re.match(r"^(?:is|are|was|were|could|would|what|where|why)\b", text.strip()):
-        return False
-    if re.search(r"\b(?:don'?t|do not|never) (?:tell me|say|repeat) (?:it|that|this)\b", text):
-        return True
-    if re.search(r"\b(?:not wrong|wasn't wrong|i was wrong|my mistake|i found (?:it|them)|you(?:'re| were) right|"
-                 r"tell me again|say (?:it|that) again|please repeat)\b", text):
-        return False
-    if role == "location" and re.search(
-            r"\b(?:(?:not|aren't|isn't) (?:in|on) (?:that|this|the|there|where)|not where you said|"
-            r"nothing in (?:that|this|the)|(?:looked|checked).{0,55}(?:can't find|couldn't find|no sign))\b", text):
-        return True
-    if role == "location" and re.search(
-            r"\b(?:there (?:isn't|wasn't|is not|was not) (?:even )?(?:a single )?(?:one|any|anything) (?:in |on )?there|"
-            r"that(?:'s| is) where (?:it|they) used to (?:be|live|go)[.,! ]+i(?:'ve| have) moved)\b",text):
-        return True
-    if role == "location" and re.search(r"\b(?:looked|checked)\b", text):
-        missing = re.search(r"\bno ([\w ]+)[.!]*$", text)
-        if missing and match._describe(missing[1])[2] & objects:
+_CONTAINERS = r"(?:drawer|box|shelf|cupboard|cabinet|bag|bowl|pocket|case|chair|table|basket|desk|closet)"
+_NOUN = re.compile(
+    r"\b(the|my|this|that|your|his|her|their|our) "
+    r"((?!(?:is|was|are|were|it|they|you|i|the|my|not|again|anymore|please|morning|afternoon|evening|night|way out)\b)"
+    r"[\w']+(?: [\w']+){0,4}?)"
+    r"(?='s empty\b| (?:is|are|was|were|isn't|aren't|wasn't|weren't|has|have|again|please|anymore|twice|once|now|"
+    r"in|on|at|from|for|but|and|about|because)\b|[.,!?;]|$)")
+_UNSPOKEN = re.compile(
+    r"\b(?:if|suppose|imagine|just kidding|only joking|for example|i (?:didn't|did not) say|i never said|not saying|didn't mean|"
+    r"(?:you|she|he|they|i) (?:told me|said|asked|thought you said)(?= [a-z])|"
+    r"said that it was wrong|(?:not|isn't) true that|(?:says?|said|saying|quoting|wrote|read|asked) "
+    r"(?:that (?:it|they) (?:is|was|are|were)|that(?:'s| is) wrong|(?:please )?stop|the \w+ (?:is|was) empty))\b"
+    r"|[\"“‘].+?[\"”’]|(?:^|\s)'.+?'(?=\s|[.,!?]|$)")
+_KEEP = re.compile(
+    r"\b(?:(?:don't|do not|never|wouldn't|would not|didn't|did not|not|shouldn't|mustn't|don't think you should) "
+    r"(?:(?:want|wanting|need|ask|asking|tell|telling|mean)(?: you)? to )?(?:ever |please |actually )?(?:stop|pause|quit|retire|forget|remove|drop|delete|disable|withdraw|change)|"
+    r"keep (?:on )?(?:saying|repeating|telling|using|giving|that answer|this answer|it)|"
+    r"(?:leave|keep) (?:it|that|the answer|that answer) (?:alone|active|as it is)|"
+    r"(?:not|isn't|wasn't) (?:actually )?(?:wrong|empty|incorrect)|i was wrong|my mistake|i agree with you|"
+    r"(?:that(?:'s| is)|it(?:'s| is)|you(?:'re| are| were)) (?:quite |actually |absolutely )?(?:fine|right|correct|okay|ok|true)|"
+    r"never mind|nevermind|cancel that|i was mistaken)\b")
+_STOP = re.compile(
+    r"\b(?:(?:stop|quit|stop with|give up) (?:telling|saying|repeating|sending|giving|mentioning|suggesting|reminding|directing|insisting|using|recommending)|"
+    r"(?:rather|prefer) (?:that )?you (?:didn't|did not|wouldn't|would not) (?:tell|say|repeat|mention|remind)|"
+    r"stop (?:that|it)|take (?:that|it) back|(?:pause|retire|withdraw|disable|forget|remove|delete|drop|retract) (?:that|this|it|the answer|the reply)|"
+    r"(?:don't|do not|never|don't ever) (?:(?:keep|go on) (?:telling|saying|repeating)|(?:tell|say|repeat|give|mention|remind|send|use))|"
+    r"(?:no more|enough of) (?:that|this|the answer|reminders))\b"
+    r"|\b(?:please[, ]+)?(?:stop|enough)(?:[, ]+please)?[!., ]*$")
+_LOCATION = re.compile(
+    r"\b(?:not (?:there|here|in|on|where)|(?:aren't|isn't|weren't|wasn't|nothing|nowhere|not a thing) (?:in|on|there|here|where)|"
+    r"there (?:isn't|wasn't|is not|was not) (?:even )?(?:a single )?(?:one|any|anything) (?:in |on )?there|"
+    r"(?:looked|checked|searched|tried).{0,60}\b(?:nothing|empty|no luck|no joy|no sign|only (?:found|saw)|all (?:i|we) (?:can |could )?(?:see|saw|find|found))|"
+    r"(?:can't|cannot|couldn't|could not) (?:see|find|locate) (?:them|it|my|the)|"
+    r"(?:not|no longer) (?:where|here|there|in|on)|(?:there's |there is )?(?:nothing|no sign of (?:it|them)) (?:in there|there|here)|"
+    r"nothing (?:left in|in (?:this|the|that|it)|but)|not a trace|no sign of (?:them|it)|"
+    r"(?:is|are|was|were|it's|they're|that's) (?:still |quite |completely |totally |absolutely )?empty|"
+    + _CONTAINERS + r"(?:'s)? (?:completely )?empty)\b")
+
+
+def _different_target(text, context):
+    """Overlap on a container alone cannot identify a location or its owner."""
+    for noun in _NOUN.finditer(text):
+        terms = match._describe(noun[2])[2]
+        if noun[1] in {"his", "her", "their"} - context:
             return True
-    if model_reject or re.search(r"\b(?:stop repeating|forget (?:that|this) answer|quit saying|"
-                                 r"(?:that's|that is|that can't be|you've got it|you got it) (?:quite |all |completely )?(?:incorrect|wrong)|"
-                                 r"(?:there's |there is )?(?:nothing|no sign of (?:it|them)) (?:in there|there|here)|"
-                                 r"(?:is|are|was|were|it's|they're|that's) (?:still |quite |completely )?(?:empty|outdated|incorrect)|"
-                                 r"(?:not|isn't|aren't) (?:true|right|correct|in there|there anymore)|"
-                                 r"stop (?:it|that|repeating that)|take (?:that|it) back|no longer true)\b", text):
+        if terms and not terms & context:
+            return True
+        if re.search(r"\b" + _CONTAINERS + r"s?$", noun[2]):
+            if terms - context - {"same", "very", "own", "both"}:
+                return True
+    return False
+
+
+def _relocation(text, saved):
+    # Only an unambiguous pronoun referring to the last reply can override
+    # the normal different-container guard. Never learn the new location.
+    moved = re.fullmatch(
+        r"(?:actually[, ]+|no[, ]+|well[, ]+)?(?:they're|they are|it's|it is) "
+        r"(?:in|on|under|by|beside) (?:the|my|our) (\w+(?: \w+){0,3}) (?:now|instead)[.! ]*", text)
+    if moved:
+        if re.search(r"\b(?:and|but|or|they|you|not|no|maybe|possibly)\b", moved[1]):
+            return "uncertain"
+        destination = match._describe(moved[1])[2]
+        if destination and not destination & saved:
+            return "pause"
+        return "keep" if destination <= saved else "uncertain"
+    return None
+
+
+def _confirmed_location(text, objects):
+    # A self-correction supersedes an earlier observation even when it names
+    # the object in full rather than using a pronoun.
+    if re.search(r"\b(?:i(?:'ve| have)? (?:actually |just |finally |already )?(?:found|see|can see|can now see|got) "
+                 r"(?:them|it|my|the)|(?:are|were|is|was|'re|'s) (?:actually |still )?(?:right )?(?:there|here)|"
+                 r"(?:there|here) (?:they are|it is)|(?:i |i've )?(?:just )?(?:took|taken) .{0,35}\bout)\b", text):
         return True
-    return bool(_REJECT.search(text) or re.search(
-        r"\b(?:don'?t (?:tell me|say|repeat) that|do not (?:say|repeat) that|(?:isn't|aren't|is not|are not) (?:here|there|in the|on the)|can't find (?:them|it) there|(?:the |that )?plan (?:has )?changed)\b", text))
+    if re.search(r"\b(?:are|is|were|was|has|contains) (?:right |still |indeed )?(?:in|on|my|the)\b", text):
+        return bool(match._describe(text)[2] & objects)
+    return False
+
+
+def disposition(text, item, *, model_reject=False):
+    """Return pause, keep or uncertain. Only pause can change a family reply."""
+    text = " ".join(text.casefold().replace("’", "'").split())
+    if _UNSPOKEN.search(text):
+        return "keep"
+    _, role, objects = match._describe(item["asked"][0])
+    if role == "location" and re.search(
+            r"that(?:'s| is) where (?:it|they) used to (?:live|be|go)[.,! ]+"
+            r"i (?:keep|put|leave|store) (?:it|them) (?:by|with|on|under|in|near) [\w' ]+ now[.! ]*$", text):
+        return "pause"
+    context = objects | match._describe(" ".join(item.get("say", ())))[2]
+    if role == "location":
+        move = _relocation(text, context)
+        if move:
+            return move
+        # A newly found location isn't the *subject* of a subsequent
+        # instruction. Still check that instruction for unrelated nouns.
+        text = re.sub(
+            r"^i(?:'ve| have)? (?:just )?found (?:it|them) (?:in|on|under|by) (?:my|the|our) "
+            r"\w+(?: \w+){0,3}?[.,! ]+(?:so |and )?(?=(?:please )?(?:stop|quit|don't|do not)\b)", "", text)
+    context |= {"answer", "reply", "plan", "information", "mistake", "time", "day", "date", "advice", "reminder"}
+    complaint = re.split(r"[.!?,] *(?:maybe|perhaps|possibly)\b", text, maxsplit=1)[0]
+    if _different_target(complaint, context):
+        return "keep"
+
+    # Prefer the final clear instruction. An observation that corrects a
+    # previous complaint wins over a keyword earlier in that complaint.
+    parts = re.split(r"(?:[.!;]+|\b(?:(?<!nothing )but|however|wait|instead|on second thought)\b|, *(?=actually\b)) *", complaint)
+    for part in reversed(parts):
+        part = part.strip(" ,")
+        if not part:
+            continue
+        # Discussing an instruction is not giving it. A direct polite
+        # request ("Could you please stop ...?") is still actionable.
+        if re.search(r"\b(?:never|didn't|did not|haven't|have not) (?:asked?|told|wanted|ask|tell|want)"
+                     r"(?: you)? to (?:stop|pause|quit|forget|remove)\b", part):
+            return "keep"
+        request = re.match(r"^(?:please |(?:can|could|would|will) you (?:please )?)"
+                           r"(?:stop|pause|quit|forget|remove|drop|retire|withdraw)\b", part)
+        if not request and _STOP.search(part) and (
+                "?" in part or re.search(r"\b(?:why|when did|how did|did i|did you|should|not sure|"
+                r"not certain|wonder|maybe|might|perhaps|was i|is it|what if|suppose)\b", part)):
+            return "uncertain"
+        if re.search(r"\b(?:don't|do not|never) keep (?:telling|saying|repeating)\b", part):
+            return "pause"
+        if _KEEP.search(part):
+            return "keep"
+        if _STOP.search(part):
+            return "pause"
+        if re.search(r"\b(?:(?:tell me|say (?:it|that)) again|please repeat)\b", part):
+            return "keep"
+        if role == "location" and _confirmed_location(part, objects):
+            return "keep"
+        if "?" in part or re.match(r"^(?:is|are|was|were|could|would|what|where|why|did|can|should|how)\b", part):
+            return "uncertain"
+        if re.search(r"\b(?:i thought|i assumed|maybe|perhaps|might be|could be|not sure|not certain)\b", part):
+            return "uncertain"
+        if role == "location":
+            if re.fullmatch(r"(?:still )?(?:nothing|not a thing|no luck|no joy|no sign of them)", part) and re.search(
+                    r"\b(?:looked|checked|searched|tried|went through|had a look)\b", complaint):
+                return "pause"
+            if re.search(r"\bi(?:'ve| have)? (?:just )?moved (?:them|it|the|my)\b", part):
+                return "pause"
+            missing = re.search(r"\bno ([\w ]+?)(?= (?:in|on|here|there|anywhere)\b|[.,!?]|$)", part)
+            if missing and match._describe(missing[1])[2] & objects:
+                return "pause"
+            if _LOCATION.search(part):
+                return "pause"
+        if _REJECT.search(part) or re.fullmatch(r"(?:no[, ]+)?(?:wrong|incorrect|not there|empty|nothing there)", part):
+            return "pause"
+        if re.search(r"\b(?:that's|that is|that was|that can't be|you've got it|you got it|it's|it is|is|are|you were) "
+                     r"(?:quite |all |completely )?(?:incorrect|wrong|outdated|out of date)|"
+                     r"\b(?:(?:not|isn't|aren't) (?:true|right|correct)|no longer true|(?:the |that )?plan (?:has )?changed)\b", part):
+            return "pause"
+    if model_reject and re.search(r"\b(?:that|this|it|they|them|there|answer|reply|your|wrong|incorrect)\b", text):
+        return "pause"
+    return "uncertain"
+
+
+def rejection_refers_to(text, item, *, model_reject=False):
+    return disposition(text, item, model_reject=model_reject) == "pause"
 
 
 def related(answers, item):
