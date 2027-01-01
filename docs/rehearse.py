@@ -104,6 +104,76 @@ def named_rejection(text, key):
         r"stop (?:telling me|saying|repeating)) (?:that|it)(?: again)?(?: please)?)?", text)
 
 
+def lookup_request(text, previous_key):
+    """Recognize whole, single-item questions. Leave availability to the call."""
+    names = references(text)
+    if len(names) != 1:
+        return None
+    key = next(iter(names))
+    item = r"(?:my |the )?" + ITEM[key]
+    prompt = r"(?:(?:could|would|can|will) you (?:please )?)?"
+    repeat = r"(?:one more time|once more|again)"
+    missed = (r"i (?:missed|didn't (?:catch|hear)|did not (?:catch|hear)) "
+              r"(?:(?:the|that|your) (?:last )?(?:part|bit|answer|word|line)|it|that)")
+    filler = r"(?:oh|sorry|well|and|so|please|now|actually|wait)"
+    lead = (rf"(?:{filler} ){{0,3}}(?:(?:{missed}|{repeat}|while i(?:'m| am) up) )?"
+            rf"(?:{filler} ){{0,2}}")
+    tail = rf"(?: (?:{repeat}|too|as well|please|then|now|though|will you)){{0,3}}"
+    # Only a habitual modifier in a location question can describe walks.
+    # Do not admit statements of intention, destinations or follow-up clauses.
+    if key == SCARF and "on walks" in text:
+        habit = r" (?:(?:that|which) )?i (?:like to |usually |often )?wear on walks"
+        if re.fullmatch(rf"(?:{filler} ){{0,2}}where(?:'s| is) {item}{habit}(?: please)?", text):
+            return key
+        return None
+
+    # An unrelated object can be set aside only before a fresh, explicit
+    # item question. Never throw away an arbitrary initial clause.
+    discard = (r"never mind (?:the |my )?(?:(?:house |car )?keys?|wallet|purse|bag|watch|"
+               r"gloves|mittens|shoes|coat|hat)(?: for now)? ")
+    indirect = rf"(?:{prompt}(?:tell|remind) me|(?:do you know|any idea)) where"
+    question = (rf"(?:where(?:'s| is| are| did i (?:leave|put)| should i look for|"
+                rf" (?:can|could|would) i find)|have you seen) {item}|"
+                rf"(?:where did you say|{indirect}) {item} (?:is|are|was|were)|"
+                rf"{indirect} i (?:left|put) {item}")
+    if re.fullmatch(rf"{lead}(?:{discard})?(?:{question}){tail}", text):
+        return key
+    about = rf"(?:the|that|your) (?:last )?(?:bit|part|answer|line) (?:about|for) {item}"
+    if re.fullmatch(rf"{lead}{prompt}(?:repeat|say|read|go over) {about}{tail}", text):
+        return key
+    if key == previous_key and re.fullmatch(
+            rf"{lead}(?:what|which) {PLACE[key]}(?: did you (?:say|mean)| (?:was|is) that)?{tail}", text):
+        return key
+    return None
+
+
+def removed_it(text):
+    """A completed removal. Caller checks raw punctuation and the last answer."""
+    when = r"(?:earlier|yesterday|this (?:morning|afternoon|evening)|(?:before|after) (?:breakfast|lunch|dinner|supper|tea))"
+    return bool(re.fullmatch(
+        r"(?:(?:no|oh|well|actually|but) ){0,3}i"
+        r"(?: (?:already |just )?(?:took|moved|removed)|(?: have|'ve) (?:already |just )?(?:taken|moved|removed)) "
+        rf"(?:it|them) (?:out of there|from there|off there|away)(?: {when})?", text))
+
+
+def definite_dispute(text, last):
+    """Require either the saved place plus a withdrawal, or two opposed claims."""
+    for key, other in ((SCARF, GLASSES), (GLASSES, SCARF)):
+        item = r"(?:my |the )?" + ITEM[key]
+        positive = r"(?:my |the )?" + ITEM[other]
+        opener = r"(?:(?:it's|it is) )?(?:(?:the|that) (?:answer|part|bit) about )?"
+        negative = opener + item + r" (?:that's wrong|that is wrong|you(?:'ve| have)? got wrong|is wrong|are wrong)"
+        where = ("in " if key == GLASSES else "on ") + r"(?:the |that )?" + PLACE[key]
+        withdraw = (r"(?:please )?(?:(?:quit|stop) (?:telling me|saying)|(?:do not|don't) (?:tell me|say)) "
+                    r"(?:that )?(?:it's|it is|they're|they are) " + where + r"(?: again)?")
+        if re.fullmatch(negative + " " + withdraw, text):
+            return key
+        confirmed = positive + r" (?:is|are) (?:right where you said|fine|right|correct)"
+        if last == other and re.fullmatch(confirmed + r" (?:but )?" + negative, text):
+            return key
+    return None
+
+
 def practice(current, words):
     """Only the two fictional answers have these unique object/place pairs.
 
@@ -112,13 +182,24 @@ def practice(current, words):
     """
     branch = copy.deepcopy(current)
     turn = ask(branch, words)
-    if turn["flagged"]:
-        return branch, turn
     text = " ".join(re.sub(r"[,.!?;:–—]+", " ", words.casefold().replace("’", "'")).split())
     names = references(text)
     subject = next(iter(names)) if len(names) == 1 else None
     active = {item["asked"][0]: item for item in current.active()}
     previous = current._recent_answer()
+
+    # A full habitual description of an item is not a plan to leave.
+    # All other alerts keep priority. A lookup reuses the call's current
+    # availability checks, never a memorised or generated location.
+    last = previous["asked"][0] if previous else None
+    lookup = lookup_request(text, last)
+    if turn["flagged"] and not (lookup == SCARF and "on walks" in text):
+        return branch, turn
+    if lookup:
+        branch = copy.deepcopy(current)
+        turn = ask(branch, lookup)
+        turn.update(words=words, query=True)
+        return branch, turn
 
     def explain(line):
         # Break the link to the previous reply, including for the next 'that'.
@@ -126,6 +207,20 @@ def practice(current, words):
         safe.hear(words, unsure=True)
         return safe, dict(words=words, lines=[line], paused=False, flagged=False, unknown=True,
                           by=None, over=False, explain=True)
+
+    if re.search(r'["“”‘]|(?:^|\s)\x27(?!em\b)', words, re.I):
+        return explain("Please ask me directly. I haven't changed either answer.")
+    if "?" not in words:
+        # A fully identified correction only opens the reversible preview.
+        # Vague objections still require a prior reply or explicit choice.
+        challenged = definite_dispute(text, last)
+        if challenged in active:
+            return pause_preview(current, words, active[challenged])
+        if removed_it(text):
+            noun = SCARF if re.search(r"\bit\b", text) else GLASSES
+            if last == noun:
+                return pause_preview(current, words, previous)
+            return explain("Which answer do you mean? Please name one item.")
 
     # In a relocation the place may be the *new* destination of the last
     # item, not a name for the other saved answer. Leave that to the core.

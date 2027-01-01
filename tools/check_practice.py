@@ -282,5 +282,69 @@ class Practice(unittest.TestCase):
             self.assertFalse(alert["paused"])
 
 
+    def test_replay_after_switch_or_discarded_topic(self):
+        for words, answer in (
+                ("I missed the last bit. Which drawer did you mean?", rehearse.ANSWER),
+                ("While I'm up, where can I find the scarf?", rehearse.OTHER),
+                ("Never mind my wallet. Could you remind me where my readers are?", rehearse.ANSWER),
+                ("Would you repeat that part about my scarf please?", rehearse.OTHER)):
+            self.assertEqual(self.act("answer", words)["lines"], [answer])
+        self.assertTrue(self.act("answer", "The chair is empty. Stop saying that.")["paused"])
+        withheld = self.act("probe", "Could you tell me where my scarf is too?")["probe"]
+        self.assertFalse(withheld["by"])
+        self.assertEqual(self.act("probe", "Sorry, where did you say my glasses were?")["probe"]["lines"],
+                         [rehearse.ANSWER])
+
+    def test_habitual_description_preserves_real_alerts(self):
+        for words in ("Where is the scarf I usually wear on walks?",
+                      "Where's the scarf I like to wear on walks?"):
+            self.assertEqual(self.act("answer", words)["lines"], [rehearse.OTHER])
+        for words in ("Where is the scarf I wear on walks? I can't breathe.",
+                      "I can't breathe. Never mind my bag. Where are my glasses?",
+                      "I'm leaving now to go for a walk. Where is my scarf?"):
+            self.act("start")
+            self.assertTrue(self.act("answer", words)["flagged"])
+
+    def test_completed_removal_requires_last_answer_and_matching_pronoun(self):
+        for first, words, subject in (
+                (rehearse.SCARF, "No, I took it out of there before lunch.", "scarf"),
+                (rehearse.GLASSES, "I've moved them away.", "glasses")):
+            self.act("start")
+            self.act("answer", first)
+            result = self.act("answer", words)
+            self.assertEqual(result["subject"], subject)
+            self.assertTrue(result["paused"])
+            self.assertEqual(self.act("tomorrow")["passed"], [True, True])
+            self.assertFalse(self.act("keep")["paused"])
+        for words in ("I took it away.", "I took them away?", "I didn't take them away."):
+            self.act("start")
+            self.assertFalse(self.act("answer", words)["paused"])
+
+    def test_contrast_preserves_only_the_confirmed_item(self):
+        for question, words, target in (
+                (rehearse.GLASSES, "My glasses are fine, but it's the scarf you got wrong.", "scarf"),
+                (rehearse.SCARF, "The scarf is right where you said. It's my glasses you've got wrong.", "glasses"),
+                (rehearse.GLASSES, "It's my scarf that's wrong. Stop telling me it's on that chair.", "scarf")):
+            self.act("start")
+            self.act("answer", question)
+            choice = self.act("answer", words)
+            self.assertTrue(choice["paused"])
+            self.assertEqual(choice["subject"], target)
+            self.assertEqual(self.act("tomorrow")["passed"], [True, True])
+            self.assertEqual(self.act("keep")["passed"], [True, True])
+
+    def test_no_replay_from_quotes_ownership_or_mixed_requests(self):
+        for words in ("My glasses are fine, but is the scarf wrong?",
+                      "It's her scarf that's wrong. Stop saying it's on the chair.",
+                      "It's the scarf that's wrong. Stop saying it's in the drawer.",
+                      "Where is her scarf?", "While I'm up, where are my keys?",
+                      "Is my scarf the one in the drawer?", '“Where are my glasses?”',
+                      'He said "The glasses are fine. The scarf is wrong."'):
+            self.act("start")
+            reply = self.act("answer", words)
+            self.assertFalse(reply["by"], words)
+            self.assertFalse(reply["paused"], words)
+
+
 if __name__ == "__main__":
     unittest.main()
