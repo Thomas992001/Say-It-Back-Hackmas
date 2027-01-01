@@ -11,6 +11,15 @@ SCARF = "Where is my scarf?"
 ANSWER = "Your glasses are in the kitchen drawer."
 OTHER = "Your scarf is on the blue chair."
 LABEL = {GLASSES: "glasses", SCARF: "scarf"}
+ITEM = {GLASSES: r"(?:(?:reading )?(?:glasses|specs|spectacles)|eyeglasses)",
+        SCARF: r"(?:(?:winter|wool|woollen) )?scarf"}
+PLACE = {GLASSES: r"(?:kitchen )?drawer", SCARF: r"(?:blue )?chair"}
+OUTSIDE = re.compile(r"\b(?:his|her|their|someone else's|spare|other pair|keys?|wallet|purse|bag|watch)\b", re.I)
+UNAVAILABLE = "I don't know that one. I'll ask Ruth."
+
+
+def references(text):
+    return {key for key in LABEL if re.search(r"\b(?:" + ITEM[key] + "|" + PLACE[key] + r")\b", text, re.I)}
 
 
 def new_night():
@@ -42,6 +51,98 @@ def ask(phone, words):
     return dict(words=words, lines=t["reply"] if not alert else ["This is a practice call. Nobody was contacted."],
                 paused=bool(t.get("disputed")), target=t.get("disputed"), flagged=alert, unknown=bool(t["unknown"]),
                 by=t.get("by"), over=phone.over)
+
+
+def location_request(text, key):
+    # Match a whole question. A reference to a chair in a question about
+    # someone else's bag is insufficient to select the scarf.
+    lead = (r"(?:(?:wait|sorry|oh|and|well|meanwhile|actually|please|"
+            r"never mind (?:that|it|those)(?: for now)?|can you remind me) )*")
+    item = r"(?:my |the )?" + ITEM[key]
+    place = r"(?:the |that )?" + PLACE[key]
+    return re.fullmatch(
+        lead + r"(?:(?:(?:what|how) about |where(?:'s| are| is| did i (?:put|leave)|'d i (?:put|leave)|"
+        r" should i look for)? |have you seen )?" + item + r"(?: are| is| gone)?|"
+        r"(?:which |what )" + PLACE[key] + r"(?: did you (?:say|mean))?|"
+        r"(?:was (?:that|it) |did you say )" + place + r")(?: then| now| again| please)*", text)
+
+
+def practice(current, words):
+    """Only the two fictional answers have these unique object/place pairs.
+
+    Try the original words first, including the alert check. A proposed change
+    to the wrong item must never reach the current call or its next night.
+    """
+    branch = copy.deepcopy(current)
+    turn = ask(branch, words)
+    if turn["flagged"]:
+        return branch, turn
+    text = " ".join(re.sub(r"[,.!?;:–—]+", " ", words.casefold().replace("’", "'")).split())
+    names = references(text)
+    subject = next(iter(names)) if len(names) == 1 else None
+    active = {item["asked"][0]: item for item in current.active()}
+    previous = current._recent_answer()
+
+    def explain(line):
+        # Break the link to the previous reply, including for the next 'that'.
+        safe = copy.deepcopy(current)
+        safe.hear(words, unsure=True)
+        return safe, dict(words=words, lines=[line], paused=False, flagged=False, unknown=True,
+                          by=None, over=False, explain=True)
+
+    # In a relocation the place may be the *new* destination of the last
+    # item, not a name for the other saved answer. Leave that to the core.
+    destination = re.search(
+        r"\b(?:(?:found|moved|put|left|saw|spotted) (?:it|them)|"
+        r"they're|they are|it's|it is) (?:now )?(?:in|on|to|by|under|beside)\b", text)
+    if (destination and names and (not previous or names != {previous["asked"][0]})
+            and not any(re.search(r"\b" + pat + r"\b", text) for pat in ITEM.values())):
+        if previous and not OUTSIDE.search(text) and not re.search(r"\b(?:answer|reply)\b", text):
+            if turn["paused"]:
+                return branch, turn
+            return explain("Which answer do you mean? I haven't changed either answer.")
+        return explain("Which answer do you mean? Please name one item.")
+    if len(names) > 1:
+        if turn["by"] and re.search(r"\bi mean(?:t)?\b.*\bnot\b", text):
+            return branch, turn
+        return explain("Which answer do you mean? Say just the glasses or just the scarf.")
+    if OUTSIDE.search(text):
+        if subject in active and re.search(r"\bleave (?:the |my )?(?:glasses|scarf) answer as it (?:is|was)$", text):
+            return explain(f"I’ve left the {LABEL[subject]} answer as it was.")
+        return explain(UNAVAILABLE)
+    if not subject and turn["paused"] and re.search(
+            r"\b(?:my|your|the|those|that|this) (?!wrong |old |same |last |earlier |first |previous )"
+            r"\w+(?: \w+)? (?:answer|reply)\b", text):
+        return explain("Which answer should I pause? Please name one item.")
+    if subject and not turn["by"] and location_request(text, subject):
+        # Reuse normal availability checks. Never manufacture an answer here.
+        branch = copy.deepcopy(current)
+        turn = ask(branch, subject)
+        turn.update(words=words, query=True)
+        return branch, turn
+    if previous and re.fullmatch(
+            r"(?:hang on|hold on|wait)(?: (?:a|one) (?:tick|sec|second|minute|moment))?"
+            r"(?: (?:while i|let me) (?:have (?:a|another) look|pull it open|look|check|see))?", text):
+        return current, dict(words=words, lines=["Take your time."], paused=False, flagged=False,
+                             waiting=True, by=None, unknown=False, over=False)
+    if subject and subject not in active:
+        return explain("That answer is already paused." if turn["paused"] else UNAVAILABLE)
+    if subject and subject in active:
+        # An explicit location overrides recency only for a reply Joan heard.
+        heard = any((t.get("by") or {}).get("asked") == subject for t in current.turns)
+        reject = choices.rejection_refers_to(words, active[subject]) or ("?" not in words and re.fullmatch(
+            r"(?:please )?(?:pause|stop|withdraw) (?:the |that |my )?(?:"
+            + PLACE[subject] + "|" + ITEM[subject] + r") (?:answer|reply)(?: please)?", text))
+        if heard and reject and turn.get("target") != subject:
+            branch = copy.deepcopy(current)
+            branch.stop(choices.related(branch.active(), active[subject]))
+            return branch, dict(words=words, lines=["I'll stop saying that.", "I'll ask Ruth to check."],
+                                paused=True, target=subject, flagged=False, unknown=False, by=None, over=False)
+        if turn["paused"] and (not heard or turn.get("target") != subject):
+            return explain("Which answer should I pause? Please name one item.")
+    if not subject and not previous and not turn["by"] and re.search(r"\b(?:stop|pause|don't say|wrong)\b", text):
+        return explain("Which answer should I pause? Please name one item.")
+    return branch, turn
 
 
 def check_replies(phone, turn, target, paused):
@@ -102,14 +203,30 @@ def rehearsal(data):
             raise ValueError("No choice yet")
         # Follow-ups use their own copy. A second objection needs consent
         # and must never alter the two comparison cards behind this view.
-        branch = copy.deepcopy(followup or phone)
-        trial = ask(branch, text_of(data))
+        words = text_of(data)
+        branch, trial = practice(followup or phone, words)
+        if not OUTSIDE.search(words.replace("’", "'")) and not trial["flagged"] and not trial["by"] and not re.search(
+                r"\b(?:don't|do not|never|stop|no longer|not)\b", words.replace("’", "'"), re.I) and re.search(
+                r"\b(?:undo|unpause|restore|reinstate|keep (?:telling|saying|using|giving)|"
+                r"(?:tell me|use|say|give me|repeat)\b.{0,55}\bagain)\b", words, re.I):
+            prior = followup or phone
+            muted = set(LABEL) - {a["asked"][0] for a in prior.active()}
+            named = references(words)
+            if (muted and not trial["paused"] and
+                    ((len(named) == 1 and named <= muted) or
+                     (not named and len(muted) == 1 and not prior._recent_answer() and not trial.get("explain")))):
+                action = "Back to both checks"
+                if paused and focus in (named or muted):
+                    action += f" → Undo pause for the {LABEL[focus]}"
+                trial["lines"] = [f"Choose {action}. Nothing has changed yet."]
+                return dict(probe=trial)
         if trial["paused"]:
             pending = branch, trial
             return dict(probe=trial, suggest=LABEL[trial["target"]])
         followup = branch
-        if not (trial["by"] or trial["flagged"] or trial.get("waiting") or branch.turns[-1].get("topic") in {"checking", "kept"}):
-            trial["lines"] = ["I don't know that one. I'll ask Ruth."]
+        if not (trial["by"] or trial["flagged"] or trial.get("waiting") or trial.get("explain")
+                or (branch.turns and branch.turns[-1].get("topic") in {"checking", "kept"})):
+            trial["lines"] = [UNAVAILABLE]
         return dict(probe=trial, nextNight=bool(phone.nights))
     if action == "back":
         return dict(back=True)
@@ -126,9 +243,11 @@ def rehearsal(data):
         raise ValueError("Unknown action or decision already previewed")
     original = text_of(data)
     before = copy.deepcopy(phone)
-    turn = ask(phone, original)
+    phone, turn = practice(phone, original)
     if turn["flagged"]:
         return turn
+    if turn.get("explain"):
+        return dict(turn, query=True, subject=LABEL[focus], decision="clarify")
     if turn["paused"]:
         focus = turn["target"]
         checkpoint, paused = before, True
@@ -139,17 +258,13 @@ def rehearsal(data):
         checkpoint = copy.deepcopy(phone)
     # A visitor may name an item the phone has not just answered. Offer
     # that choice explicitly without assuming an objection to either fact.
-    names = set()
-    if re.search(r"\b(?:glasses|eyeglasses|specs|spectacles)\b", original, re.I):
-        names.add(GLASSES)
-    if re.search(r"\bscarf\b", original, re.I):
-        names.add(SCARF)
+    names = references(original)
     if len(names) == 1 and not turn["by"] and not waiting:
         focus = next(iter(names))
         checkpoint = before
     item = next(a for a in phone.active() if focus in a["asked"])
     intent = choices.disposition(original, item)
-    question = not waiting and bool(re.search(r"\b(?:where|whose|when|seen|find|remind me|what about|how about)\b", original, re.I))
+    question = turn.get("query") or (not waiting and bool(re.search(r"\b(?:where|whose|when|seen|find|remind me|what about|how about)\b", original, re.I)))
     if not turn["by"] and len(names) > 1:
         turn["lines"] = ["Which answer do you mean? Ask about one item at a time."]
         question = True

@@ -40,7 +40,7 @@ At [b54611d](https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/b54611d644
 
 Both times the next question about her scarf got “Your scarf is on the blue chair.” The [record](docs/sprite-pair.json) includes all ten turns, the local rules comparison and the 36 measured file hashes. The times include network and inference. These two text trials test persistence and the scope of a pause. The local rules returned the same replies. No actual overnight wait, microphone or family contact was involved.
 
-The [first build](https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/5d77efef8055c306af3dd106a2fa277d06de7f9d) has its own [34-file manifest](docs/runtime.json). The public page is a separate browser rehearsal.
+The [first build](https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/5d77efef8055c306af3dd106a2fa277d06de7f9d) has its own [34-file manifest](docs/runtime.json). The browser rehearsal now checks which reply a reference to the chair or drawer names, and points to Undo when Joan wants a paused answer back. These later browser changes were tested separately. They are outside the measured Sprite build.
 
 ## Run the full app with no keys
 
@@ -60,6 +60,7 @@ For the public version, run `python -m http.server 8000 --bind 127.0.0.1 --direc
 python -B -m unittest discover -s tests
 python -B tools/check_demo.py
 python -B tools/check_sprite_pair.py
+python -B tools/check_practice.py
 ```
 
 The pair checker compares the saved transcripts and the current 36 runtime files. In a full clone, add --history to check the measured b54611d commit. It cannot independently certify private events. A full Git clone can also run `python -B tools/check_demo.py --history` to compare the earlier commit against the measured file hashes. This checks internal consistency and replays the rules locally. It does not make a fresh cloud request.

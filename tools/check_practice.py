@@ -1,0 +1,112 @@
+"""Offline browser-adapter tests. Run with python -B tools/check_practice.py."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "docs")]
+import rehearse
+
+
+class Practice(unittest.TestCase):
+    def act(self, action, words=""):
+        return rehearse.rehearsal({"action": action, "words": words})
+
+    def setUp(self):
+        self.act("start")
+
+    def test_location_overrides_last_answer_in_both_directions(self):
+        for query, label, place, withheld in (
+            (rehearse.SCARF, "glasses", "drawer", 0),
+            (rehearse.GLASSES, "scarf", "chair", 1),
+        ):
+            with self.subTest(place=place):
+                self.act("start")
+                self.act("answer", rehearse.SCARF)
+                self.act("answer", query)
+                said = f"Please stop giving me that {place} answer."
+                preview = self.act("answer", said)
+                self.assertEqual(preview["subject"], label)
+                self.assertEqual(preview["turn"]["words"], said)
+                for result in [preview, self.act("tomorrow")]:
+                    self.assertEqual(result["passed"], [True, True])
+                    self.assertTrue(result["checks"][withheld]["unknown"])
+                    self.assertTrue(result["checks"][1 - withheld]["by"])
+                self.assertFalse(self.act("keep")["paused"])
+
+    def test_unclear_target_or_unrelated_object_does_not_silence_anything(self):
+        for words in ("The scarf isn't in the drawer. Stop saying that.",
+                      "It's the drawer you got wrong, not the chair.",
+                      "Stop giving me that hat answer.",
+                      "Those keys aren't there. Stop telling me that.",
+                      "Please don't stop giving me that drawer answer."):
+            with self.subTest(words=words):
+                self.act("start")
+                self.act("answer", rehearse.SCARF)
+                self.assertFalse(self.act("answer", words)["paused"])
+                self.assertEqual(self.act("answer", rehearse.GLASSES)["lines"], [rehearse.ANSWER])
+                self.assertEqual(self.act("answer", rehearse.SCARF)["lines"], [rehearse.OTHER])
+
+    def test_wait_then_location_then_object(self):
+        self.assertTrue(self.act("answer", "Hold on a tick while I have another look.")["waiting"])
+        self.assertEqual(self.act("answer", "Sorry, which drawer did you mean?")["lines"], [rehearse.ANSWER])
+        self.assertTrue(self.act("answer", "There's nothing in here. Please stop saying that.")["paused"])
+        self.assertEqual(self.act("probe", "How about the scarf?")["probe"]["lines"], [rehearse.OTHER])
+        self.assertTrue(self.act("probe", "And my reading glasses?")["probe"]["unknown"])
+
+    def test_probe_restoration_is_guidance_only(self):
+        self.act("answer", "That's not right.")
+        for said in ("My mistake. Keep telling me that.", "Please use that answer again for my glasses."):
+            out = self.act("probe", said)["probe"]
+            self.assertIn("Undo pause", out["lines"][0])
+            self.assertFalse(self.act("probe", "Where are my specs?")["probe"]["by"])
+        self.assertNotIn("Undo pause", self.act("probe", "Don't tell me the drawer again.")["probe"]["lines"][0])
+        self.act("back")
+        self.assertFalse(self.act("keep")["paused"])
+        self.assertEqual(self.act("tomorrow")["checks"][0]["lines"], [rehearse.ANSWER])
+
+    def test_ask_your_own_requires_consent_and_leaves_cards_alone(self):
+        self.act("keep")
+        self.act("probe", "Where is my scarf?")
+        trial = self.act("probe", "Please stop giving me the drawer answer.")
+        self.assertEqual(trial["suggest"], "glasses")
+        self.act("confirm")
+        self.assertFalse(self.act("probe", "Which drawer did you say?")["probe"]["by"])
+        self.assertTrue(self.act("probe", "How about my scarf?")["probe"]["by"])
+        self.act("back")
+        self.assertTrue(self.act("probe", "Which drawer did you say?")["probe"]["by"])
+
+    def test_destination_is_not_a_reference_to_a_different_answer(self):
+        for quote in ("I found it in the drawer. Stop saying that.",
+                      "I found it in the kitchen drawer, so stop saying that."):
+            self.act("start")
+            self.act("answer", rehearse.SCARF)
+            response = self.act("answer", quote)
+            self.assertEqual(response["subject"], "scarf")
+            self.assertTrue(response["paused"])
+            self.assertEqual(response["passed"], [True, True])
+        self.act("start")
+        reply = self.act("answer", "They're on the blue chair instead.")
+        self.assertEqual(reply["subject"], "glasses")
+        self.assertTrue(reply["paused"])
+        self.act("start")
+        self.act("answer", rehearse.SCARF)
+        self.assertFalse(self.act("answer", "I've just moved it to the drawer.")["paused"])
+
+    def test_questions_are_not_commands_and_ownership_matters(self):
+        for words in ("Pause the glasses answer?", "Stop the glasses reply?"):
+            self.act("start")
+            self.assertFalse(self.act("answer", words)["paused"])
+        self.act("start")
+        self.act("answer", "That's wrong.")
+        self.assertNotIn("Undo", self.act("probe", "Can you restore her glasses?")["probe"]["lines"][0])
+
+    def test_no_location_match_overrides_an_alarm(self):
+        self.act("answer", rehearse.SCARF)
+        alert = self.act("answer", "I can't breathe. Stop giving me the drawer answer.")
+        self.assertTrue(alert["flagged"])
+        self.assertFalse(alert["paused"])
+
+
+if __name__ == "__main__":
+    unittest.main()
