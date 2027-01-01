@@ -5,6 +5,7 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const initial = "Your glasses are in the kitchen drawer.";
 // Only fixed, fictional lines have a sound. No input is encoded into a URL.
 const recordings = new Map([
+  ["Your scarf is on the blue chair.", "7d98a710edb008cb815d858f64749c3aa6c190624970c61086c9a27d14deb0d5"],
   [initial, "fae097c9b305fb75ceb93f7df2af6164dca8a2e65d66233f94056d0c592d7c5f"],
   ["I'll stop saying that.", "d896682f4b276bc06da051fd2fcc9c9dafb300eb23ace6350f55e261d6f2e5a1"],
   ["I'll ask Ruth to check.", "7da3a3c180315725390501cf1ee50047c0e87546700df23bd82d93994e173f65"],

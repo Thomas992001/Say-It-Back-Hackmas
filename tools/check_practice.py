@@ -1,4 +1,6 @@
 """Offline browser-adapter tests. Run with python -B tools/check_practice.py."""
+import hashlib
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -14,6 +16,17 @@ class Practice(unittest.TestCase):
 
     def setUp(self):
         self.act("start")
+
+    def test_both_facts_have_slow_replay_recordings(self):
+        assets = ROOT / "docs" / "voice"
+        names = json.loads((assets / "lines.json").read_bytes())
+        player = (ROOT / "docs" / "page.js").read_text(encoding="utf8")
+        for text in (rehearse.ANSWER, rehearse.OTHER):
+            stem = hashlib.sha256(text.encode()).hexdigest()
+            self.assertEqual(names[text], stem + ".mp3")
+            self.assertGreater((assets / names[text]).stat().st_size, 200)
+            self.assertIn(stem, player)
+            self.assertIn(text, player)
 
     def test_location_overrides_last_answer_in_both_directions(self):
         for query, label, place, withheld in (
