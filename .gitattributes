@@ -1,0 +1,4 @@
+* -text
+/docs/runtime/* linguist-vendored
+/docs/voice/* linguist-generated
+/docs/core.zip binary

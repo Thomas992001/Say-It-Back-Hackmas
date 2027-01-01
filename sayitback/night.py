@@ -9,12 +9,13 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+from . import clarify
 from .family import DAYS, NIGHT_AT, spoken_time
 from .match import choose
 
 REST = "It's still the middle of the night. There's nothing to do now."
 STEPS = [0, 15, 30, 55, *range(60, 110, 5)]      # minutes after the first press, for the rehearsal's own clock
-FACTS = {"previous_day", "interval", "day", "missed", "ready", "time", "driver", "pickup", "place", "now"}      # the plan, or the clock, always answers these
+FACTS = {"clarify:declined", "clarify:pickup", *("clarify:visitor:" + day for day in DAYS), "previous_day", "interval", "day", "missed", "ready", "time", "driver", "pickup", "place", "now"}      # the plan, or the clock, always answers these
 WEEKLY = {"carer", "lunch", "cat", "thanks", "bother"}      # and these, unless Claude picks an answer the family wrote for just that
 ABOUT = {"day": "about the hospital", "time": "about the hospital", "place": "about the hospital", "missed": "about the hospital",
          "ready": "about the hospital", "driver": "about her lift", "pickup": "about her lift", "home": "about her lift",
@@ -38,7 +39,7 @@ def written(plan: dict, said: str, same: int = 0, alone: bool = True) -> dict | 
 def unsure(call, said: str) -> list[str]:
     """Claude didn't answer and the word rules don't know. She is told how to get help, not something that may not fit."""
     call.tell("soon", f"{call.plan['person']} said something I couldn't make out, at {spoken_now(call.now)}: {said}")
-    return [f"I didn't catch all of that, {call.plan['person']}.", f"If something is wrong, say: ring {call.first_contact}."]
+    return [f"I didn't catch all of that, {call.plan['person']}.", f"If something is wrong, contact {call.first_contact} directly."]
 
 
 def for_another(call, said: str) -> bool:
@@ -52,23 +53,27 @@ def alarm(call, flag: str, said: str) -> list[str]:
     name, contact, at = call.plan["person"], call.first_contact, spoken_now(call.now)
     if flag == "ring":
         call.tell("now", f"{name} is asking for you, at {at}. She said: {said} Ring her now.")
-        return [f"All right, {name}.", f"I'm ringing {contact} now."]
+        return [f"All right, {name}.", f"This practice phone can’t call {contact}."]
     if re.search(r"\b(?:halfway (?:down|along|across|up|to)|on (?:the |my )?(?:street|pavement|road)|"
                  r"(?:already |just )?left (?:the |my )?(?:house|flat|building|home)|walking (?:down|along|across) (?:the |my )?(?:street|road)|"
                  r"stepping (?:out )?onto|i(?:'m| am) (?:already )?outside)\b", said.lower().replace("’", "'")):
         call.tell("now", f"{name} may already be outside, at {at}. She said: {said} Ring her now.")
-        return [f"Thank you for telling me, {name}.", f"I'm ringing {contact} now."]
+        return [f"Thank you for telling me, {name}.", f"This practice phone can’t call {contact}."]
     call.tell("now", f"{name} may be about to go out, at {at}. She said: {said} Ring her now.")
     return [f"Not now, {name}. It's the middle of the night, and it's dark outside.",
             f"{call.visit['driver']} is coming {'later, at ' + spoken_time(call.visit['pickup']) + ' in the ' + call.visit.get('pickup_part', 'morning') if call.is_today(call.visit['day']) else 'on ' + call.visit['day'] + ', not tonight'}.",
-            f"Please stay indoors. I'm ringing {contact} now."]
+            f"Please stay indoors. This practice phone can’t call {contact}."]
 
 
 def answer(call, topic: str) -> list[str] | None:
     """The reply to one kind of night question, or nothing if the plan answers it the usual way."""
     name, contact = call.plan["person"], call.first_contact
     visit = f"The hospital is {call.on_when}."
-    ask = f"If you want {contact}, ask me, and I'll ring her."
+    ask = f"You can practise asking for {contact}. This phone can’t call her."
+    if topic == "clarify:declined":
+        return ["All right. What would you like to ask?"]
+    if topic.startswith("clarify:"):
+        return [clarify.prompt(topic)]
     if topic == "now":
         return [f"It's {DAYS[call.now.weekday()]}.", f"It's {spoken_now(call.now)} in the morning.", visit]
     if topic == "ready":

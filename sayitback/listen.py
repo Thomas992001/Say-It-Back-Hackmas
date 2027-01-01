@@ -340,6 +340,9 @@ class Heard:
     verified: bool = False              # separate pairwise comparison, never a new answer
     checked: bool = False               # listener verified the object AND the requested fact
     same: int = 0                       # at night: which question her family has already answered, counted from 1
+    anchor: int = 0                     # 1 = most recent reply, 0 = current words alone
+    detail: str = ""                    # requested property, never its value
+    repair: bool = False                # listener found a change of mind
 
     def as_dict(self) -> dict:
         return asdict(self)

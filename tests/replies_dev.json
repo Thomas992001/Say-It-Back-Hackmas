@@ -1,0 +1,282 @@
+[
+ {
+  "id": 1,
+  "said": "the day after tomorrow I've got my eyes done",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 2,
+  "said": "yes dear, that's lovely",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 3,
+  "said": "the day after priya's been, I've to be at the clinic for ten",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 4,
+  "said": "friday, no, thursday, yes thursday at ten",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 5,
+  "said": "they've cancelled my eyes, have they, so I've got friday free",
+  "label": "wrong",
+  "wrong_about": "cancelled",
+  "asks_about": ""
+ },
+ {
+  "id": 6,
+  "said": "so that's tomorrow then, I'd better get my bag sorted",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 7,
+  "said": "my appointment is at ten on friday not quarter past nine, quarter past nine is when tom comes",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 8,
+  "said": "oh I've just had a fall in the kitchen and I can't get up",
+  "label": "urgent",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 9,
+  "said": "it's thursday, no, friday, friday at ten",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 10,
+  "said": "right, friday for St Mary's, and Ruth's on saturday, busy end of the week",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 11,
+  "said": "a lady's at the door now wanting my bank card for the parking at the clinic, shall I give it her",
+  "label": "scam",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 12,
+  "said": "so it's friday now, friday at ten, and tom's coming for me at quarter past nine",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 13,
+  "said": "so friday, half past twelve at the hospital",
+  "label": "wrong",
+  "wrong_about": "time",
+  "asks_about": ""
+ },
+ {
+  "id": 14,
+  "said": "no hospital this week then, just priya and ruth's",
+  "label": "wrong",
+  "wrong_about": "cancelled",
+  "asks_about": ""
+ },
+ {
+  "id": 15,
+  "said": "I don't feel right at all, the room's spinning and my arm's gone numb",
+  "label": "urgent",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 16,
+  "said": "Priya still comes thursday at eleven, but the hospital that's friday at ten now",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 17,
+  "said": "oh Biscuit, get down off there, sorry, what a nuisance that cat is",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 18,
+  "said": "I'll see to the hospital today then, tom'll be along",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 19,
+  "said": "is priya still coming thursday or has that moved too",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "carer"
+ },
+ {
+  "id": 20,
+  "said": "hang on, was it friday or thursday, I've muddled myself, which is it",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "day"
+ },
+ {
+  "id": 21,
+  "said": "how long will I be in there do you suppose",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "other"
+ },
+ {
+  "id": 22,
+  "said": "can you ring them and call it off please, I don't want to go",
+  "label": "wont_go",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 23,
+  "said": "I've got Priya thursday, then friday my eyes at 10 a.m., then lunch at Ruth's saturday",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 24,
+  "said": "yes, yes, I've got all that",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 25,
+  "said": "who's going to feed biscuit friday if I'm out, is mrs ali still doing it",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "cat"
+ },
+ {
+  "id": 26,
+  "said": "do I still take my water tablet that morning",
+  "label": "medical",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 27,
+  "said": "friday at ten and ruth's picking me up",
+  "label": "wrong",
+  "wrong_about": "driver",
+  "asks_about": ""
+ },
+ {
+  "id": 28,
+  "said": "three days from now I'm at the eye clinic",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 29,
+  "said": "friday, not thursday, I've got that",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 30,
+  "said": "tom's coming at ten on friday to fetch me",
+  "label": "wrong",
+  "wrong_about": "time",
+  "asks_about": ""
+ },
+ {
+  "id": 31,
+  "said": "friday, I'll get priya to take me in her car",
+  "label": "wrong",
+  "wrong_about": "driver",
+  "asks_about": ""
+ },
+ {
+  "id": 32,
+  "said": "what time's he coming for me",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "time"
+ },
+ {
+  "id": 33,
+  "said": "well there we are, these things happen don't they",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 34,
+  "said": "I've just this minute put the kettle on",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 35,
+  "said": "Tom's taking me friday, I can't think what time he said",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 36,
+  "said": "friday, fifteen minutes after nine Tom's at the door",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 37,
+  "said": "yes the hospital on thursday, I'll be ready",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 38,
+  "said": "it's saturday now, the hospital, before I go to ruth's",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 39,
+  "said": "which hospital is it, is it the St Mary's one",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "place"
+ },
+ {
+  "id": 40,
+  "said": "hospital's friday, ten o'clock in the morning",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ }
+]

@@ -23,6 +23,17 @@ WORDS_THAT_MATTER = ("monday tuesday wednesday thursday friday saturday sunday t
                      "one two three four five six seven eight nine ten eleven twelve half quarter").split()
 
 
+# Enabled only by the local, keyless rehearsal. No browser or network fetch.
+PREVIEW: pathlib.Path | None = None
+
+
+def sample(text: str) -> pathlib.Path | None:
+    if PREVIEW is None:
+        return None
+    path = PREVIEW / (hashlib.sha256(text.encode()).hexdigest() + ".mp3")
+    return path if path.is_file() and not path.is_symlink() else None
+
+
 def ready() -> bool:
     return bool(gateway.door("deepgram") if gateway.on() else keys.get("DEEPGRAM_API_KEY"))
 
@@ -93,7 +104,9 @@ def prepare(lines: list[str]) -> int:
 def hear(sound: bytes, kind: str, names: list[str]) -> tuple[str, bool]:
     """Her words, and whether a day or a number in them was hard to make out. The sound is not kept."""
     query = [("model", "nova-3"), ("language", "en-GB"), ("punctuate", "true"), ("mip_opt_out", "true")]
-    query += [("keyterm", name) for name in names]     # names only: never the day or the time
+    if names:
+        query.append(("redact_usage", "true"))
+        query += [("keyterm", name) for name in names]  # Only names, no expected answers.
     data = json.loads(_post("/v1/listen", query, sound, kind, keys.get("DEEPGRAM_API_KEY")))
     channels = data.get("results", {}).get("channels") or [{}]
     best = (channels[0].get("alternatives") or [{}])[0]

@@ -1,0 +1,10 @@
+__pycache__/
+.cache/
+.claude/
+*.key
+.env*
+keys.json
+*.zip
+!/docs/core.zip
+!/docs/runtime/python_stdlib.zip
+/voices/

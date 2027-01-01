@@ -31,6 +31,29 @@ let nights = 0, last = "";                  // the rehearsal's own calendar, and
 let on = { voice: false, model: false }, voiceTrouble = false, trouble = "", checking = "";
 
 // --- speaking ---------------------------------------------------------------
+// Permission applies to one rehearsal and one transcriber, in memory only.
+let permittedCall = "", servicesKnown = false;
+function dataNote(challenge = false) {
+  if (!servicesKnown) return "Service details unavailable. Microphone off. Use the fictional examples only. Text may be sent to providers and stored.";
+  const parts = ["Use fictional details only. Nobody is contacted."];
+  if (on.model) parts.push("Claude receives your words, topic labels and saved question cues.");
+  if (on.pinecone) parts.push("Pinecone can match your words to saved questions.");
+  if (on.box && !challenge) parts.push("The family book uses Box.");
+  if (on.diary) parts.push("The conversation is saved as text for later calls.");
+  if (on.voice) parts.push("Deepgram can speak the replies.");
+  if (!Object.values(on).some(Boolean)) parts.push("Use examples or type here without voice recognition.");
+  return parts.join(" ");
+}
+function allowMic(id, deepgram, challenge = false) {
+  if (!id || !servicesKnown) return false;
+  const key = id + (deepgram ? "/deepgram" : "/browser");
+  if (permittedCall === key) return true;
+  const who = deepgram ? "Deepgram will receive each recorded question."
+    : "Your browser may send each spoken question to its speech service.";
+  if (!window.confirm("Use the microphone for this call?\n\n" + who + " " + dataNote(challenge) + "\n\nCancel to keep the microphone off and use text.")) return false;
+  permittedCall = key;
+  return true;
+}
 const synth = window.speechSynthesis;
 function pickVoice() {
   if (!synth) return;
@@ -285,19 +308,20 @@ function el(tag, cls, text) {
 const many = (n) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 // One lamp for each question. Lit: it was answered. Dark: nobody in the family has answered it yet.
+const clarifying = turn => (turn.topic || "").startsWith("clarify:");
 const lampOf = (turn) => (kind === "change" ? (turn.verdict === "right" ? "" : ["urgent", "scam"].includes(turn.verdict) ? "ring" : "off")
-  : turn.woke ? "ring" : (turn.unknown || turn.disputed) && !turn.taught ? "off" : "");
+  : turn.woke ? "ring" : clarifying(turn) ? "off" : (turn.unknown || turn.disputed) && !turn.taught ? "off" : "");
 function lamp(which) { const i = el("i", `lamp ${which}`.trim()); i.setAttribute("aria-hidden", "true"); return i; }
 const STATE = { "": "answered", off: "nobody has answered this yet", ring: "Ruth was woken" };
 function lamps(where, list) {
   $(where).replaceChildren(...list.map((turn) => {
-    const li = el("li"); li.append(lamp(lampOf(turn)), el("span", "", turn.at), el("span", "sr", ` a.m., \u201c${turn.said}\u201d, ${STATE[lampOf(turn)]}`)); return li;
+    const li = el("li"); li.append(lamp(lampOf(turn)), el("span", "", turn.at), el("span", "sr", ` a.m., \u201c${turn.said}\u201d, ${clarifying(turn) ? "the phone asked for clarification" : STATE[lampOf(turn)]}`)); return li;
   }));
 }
 
 const result = (turn) => (kind === "change"
   ? turn.verdict === "wrong" ? WRONG[turn.wrong_about] : turn.unknown ? "Not in the plan, so it says so and asks Ruth" : WORDS[turn.verdict]
-  : turn.woke ? AWAKE[turn.verdict] || "Ruth is woken" : turn.disputed ? "Joan paused this answer" : turn.unknown ? "Nobody has answered this yet" : turn.by ? `Answered in ${turn.by.who}'s own words` : "Answered");
+  : turn.topic === "clarify:declined" ? "Joan did not confirm" : clarifying(turn) ? "Asked Joan to confirm" : turn.woke ? AWAKE[turn.verdict] || "Ruth is woken" : turn.disputed ? "Joan paused this answer" : turn.unknown ? "Nobody has answered this yet" : turn.by ? `Answered in ${turn.by.who}'s own words` : "Answered");
 
 // What she means, for anyone reading. The listener only ever picks one of these, and writes no words of its own.
 const MEANS = { day: "She wants to know which day the hospital is.", time: "She wants to know what time the hospital is.", place: "She wants to know where the hospital visit is.",
@@ -314,6 +338,15 @@ function steps(turn, n) {
   const out = [], add = (title, by, text, cls = "") => { const li = el("li", cls); li.append(el("b", "", title), " ", el("i", "", by), ...[].concat(text).map((t) => (typeof t === "string" ? el("p", "", t) : t))); out.push(li); return li; };
   const night = kind === "night", claude = turn.listener === "claude", said = `\u201c${turn.said}\u201d`, h = turn.heard;
   add("Heard her", ears[n] || "Picked or typed, so nothing to hear", turn.unsure ? [said, "A day or a number was hard to make out, so it can't count as right."] : said);
+  if (night && clarifying(turn)) {
+    if (turn.topic === "clarify:declined") {
+      add("Left the answer open", "Phone rules", turn.reply.join(" "));
+      return out;
+    }
+    add("Checked the wording", "Phone rules", "The correction was unclear. The original words are still shown above.");
+    add("Asked Joan to confirm", "One question", [turn.reply.join(" "), "Only an immediate confirmation can select the answer. Joan can also ask something else."]);
+    return out;
+  }
   const other = turn.by && turn.by.asked.toLowerCase() !== turn.said.toLowerCase();
   add("Worked out what she means", claude ? (night ? "Claude, which is never shown the answers" : "Claude, which is never told the right answer") : "Simple word rules, no AI",
     [turn.by ? (turn.by.about ? `She is asking about ${turn.by.about}.` : other ? `It means the same as \u201c${turn.by.asked}\u201d` : "Her family has answered exactly this.") : MEANS[turn.topic] || (night ? "She isn't asking for anything it can name." : rows(turn, call.visit).length ? "She is saying the plan back." : "She hasn't said the plan back."),
@@ -335,7 +368,7 @@ function steps(turn, n) {
     for (const [name, value, ok] of facts) dl.append(el("dt", "", name), el("dd", "", value), el("dd", ok ? "ok" : "no", ok ? "matches" : "doesn't match"));
     add("Compared it with the plan", "Plain code, not AI", facts.length ? dl : turn.verdict === "question" ? "She asked something, so it answers, and then asks again." : "There is nothing in it to compare, so it can't count as right.", "code");
   }
-  add("Said it", quiet() ? "Words only, the voice is off" : on.voice && !voiceTrouble ? "Deepgram's voice" : "Your browser's voice", turn.reply.join(" "));
+  add("Said it", quiet() ? "Words only, the voice is off" : turn.recorded && !voiceTrouble ? "Recorded rehearsal line" : on.voice && !voiceTrouble ? "Deepgram's voice" : "Your browser's voice", turn.reply.join(" "));
   return out;
 }
 
@@ -731,16 +764,17 @@ function browserMic() {
 
 // What is really switched on, said plainly.
 function notes() {
-  const parts = [`Rehearsal on ${on.sprite ? "a private Sprite" : "this computer"}. Joan and her family are invented, and nobody is contacted.`];
+  const parts = [`Rehearsal on ${on.sprite ? "a Sprite" : "this computer"}. Joan and her family are invented, and nobody is contacted.`];
   if (on.box) parts.push("The family's book is two files in Box.");
-  if (on.sprite) parts.push("What is said here as text is kept on that Sprite, so a call can go on after it sleeps.");
-  parts.push(on.voice && !voiceTrouble ? "The voice is Deepgram's, made ahead of time." : on.voice ? "Deepgram's voice didn't answer, so this is your browser's." : "The voice is your browser's.");
+  if (on.diary) parts.push("This rehearsal saves the conversation as text to resume it later.");
+  $("data-note").textContent = dataNote();
+  parts.push(call?.recorded && !voiceTrouble ? "This reply uses a prerecorded example. Other lines may use your device’s voice." : on.voice && !voiceTrouble ? "The voice is Deepgram's, made ahead of time." : on.voice ? "Deepgram's voice didn't answer, so this is your browser's." : "The voice is your browser's.");
   if (on.voice) parts.push("If you press and talk, the recording goes to Deepgram and isn't kept here.");
-  else if (mic) parts.push("If you press and talk, your browser's maker turns your speech into text.");
+  else if (mic) parts.push("Speech is optional. Your browser may send audio to its speech service.");
   parts.push(on.model ? `A small Claude model writes down what Joan's words show, and ${on.pinecone ? "picks from the nearest questions Pinecone finds" : "which answered question they match"}.` : "Simple word rules do the listening.");
   if (trouble) parts.push(trouble);
-  $("note").textContent = parts.join(" ");
-  $("under-title").textContent = on.sprite ? "One private Sprite, asleep until she presses" : "Running on this computer";
+  $("note").textContent = servicesKnown ? parts.join(" ") : dataNote();
+  $("under-title").textContent = on.sprite ? "One Sprite, asleep until she presses" : "Running on this computer";
   $("parts").replaceChildren(...[[on.voice && !voiceTrouble, "Deepgram hears and speaks"], [on.model, "Claude listens"], [on.box, "Box keeps the book"], [on.pinecone, "Pinecone finds the question"], [on.workos, "WorkOS checks who may write"]]
     .filter(([is]) => is).map(([, name]) => el("li", "", name)));
 }
@@ -751,7 +785,12 @@ $("big").onclick = () => {
   if (busy || isOff($("big"))) return;
   stopNight(); night++;
   if (!call) return begin();
-  if (!call.over && mic) { run++; hush(); try { mic.start(); } catch (e) { mic.stop(); /* already listening: she has finished */ } }
+  if (!call.over && mic) {
+    if (!allowMic(call.id, !!(on.voice && navigator.mediaDevices && window.MediaRecorder))) {
+      $("status").textContent = "Microphone off. Type or use an example.";
+      return;
+    }
+    run++; hush(); try { mic.start(); } catch (e) { mic.stop(); /* already listening: she has finished */ } }
 };
 // Nobody has to hit the button: anywhere on the phone will do.
 $("phone").onclick = (e) => { if (!e.target.closest("button, a, #ruth") && !String(getSelection())) $("big").click(); };
@@ -774,7 +813,15 @@ document.addEventListener("keydown", (e) => {          // Escape always means: b
 document.addEventListener("eased", (e) => { if (e.detail === "voice") hush(); });
 scene("night");
 (async () => {
-  try { on = await (await fetch("/api/status")).json(); } catch (e) { /* the page still works without it */ }
+  try {
+    const response = await fetch("/api/status");
+    const info = await response.json();
+    if (response.ok && ["voice", "model", "sprite", "pinecone", "box", "workos"].every(k => typeof info[k] === "boolean")) {
+      on = info;
+      servicesKnown = true;
+    }
+  } catch { /* A fictional example still works if the status check fails. */ }
+  if (!servicesKnown) { notes(); return; }
   mic = on.voice && navigator.mediaDevices && window.MediaRecorder ? deepgramMic() : browserMic();
   notes();
 })();

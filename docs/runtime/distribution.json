@@ -1,0 +1,25 @@
+{
+  "origin": "https://registry.npmjs.org/pyodide/-/pyodide-0.28.3.tgz",
+  "integrity": "sha512-rtCsyTU55oNGpLzSVuAd55ZvruJDEX8o6keSdWKN9jPeBVSNlynaKFG7eRqkiIgU7i2M6HEgYtm0atCEQX3u4A==",
+  "runtime": {
+    "pyodide.js": "24a458425dcb4ea9836eb5ce26701d18cb769374e2b79247602ba605bf093278",
+    "pyodide.asm.js": "b22e5831eade9ff10e6fe2c811c68688cd91f10154377b4f80debcf5bafa1e56",
+    "pyodide.asm.wasm": "5effb6a1a6cc4a1a85bec4622701aa797c031e1de923cbbaf2ad47abdc4ab325",
+    "pyodide-lock.json": "f6e6f42f451f42affbbcddb00e8c9a3278dcbf399f57aab9f3f568839a7ff4a6",
+    "python_stdlib.zip": "71fee17f88a6260ec8c9c7c063533ee59c021fdc88a1ce76247378d3c4a35f4c"
+  },
+  "core": {
+    "sayitback/__init__.py": "0d839b2b3bdee90b3e18de1caf50b6d5799cb4b672cc658974566d82358a07ac",
+    "sayitback/binding.py": "1a11b40e4e374286c6b6c21d2ccdd63b6051bdff0e6552ec063e90b1f57b2a2e",
+    "sayitback/book.py": "a3b9249f93701883d02dda0d3e73fc3462deae3dc15055fc2954c208a7b1808f",
+    "sayitback/call.py": "d51f5df4d8b404a4f8e636ca3af10dfa03c7b94891bec895771b12d20271f8c2",
+    "sayitback/clarify.py": "ccabfed97b100740ea8586656e5eebd088cfbe9d32bea5c876ff215fda5182e4",
+    "sayitback/decide.py": "0426c4feab0609001090b629b3e198162de34aa4a080539fbb52baaf353e3796",
+    "sayitback/family.py": "7736365edefa96d84fa16da1e85415206a01373810345d86d259c6e12dab44fe",
+    "sayitback/followup.py": "805518c20a4b6c3f5c6b8ab491a3db85c8a55b8a4f161be21c509ea2de2c8c9a",
+    "sayitback/listen.py": "fc013e5494385823e9376983617e8c849b5b311428a4dda6d58911cc2bac1db5",
+    "sayitback/match.py": "976862cf92f92053766907b82f64334123b7b60c546f704d263240cdc7ad30e0",
+    "sayitback/night.py": "42723ad9e12ab32d0b03729c7110d1b6609bd48ae9f1d2501a0fedffdfe7a432",
+    "sayitback/rehearsal.py": "76bd47ae27348e9d6520303f3fb93fa8d599993c6280597401bfd5ec1169487f"
+  }
+}

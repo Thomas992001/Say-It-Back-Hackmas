@@ -80,15 +80,20 @@ def why(error: Exception) -> str:
 
 
 def status() -> dict:
-    return {"voice": voice.ready(), "model": model.ready(), "sprite": gateway.on(), "pinecone": meaning.ready(), "box": shelf.on(), "workos": people.on()}
+    return {"voice": voice.ready(), "model": model.ready(), "sprite": gateway.on(), "pinecone": meaning.ready(), "box": shelf.on(), "workos": people.on(),
+            **({"diary": True} if diary.FOLDER else {})}
 
 
 def view(call_id: str, call: Call, say: list[str]) -> dict:
     by = call.turns[-1].get("by") if call.turns else None
     item = next((a for a in call.active() if a["asked"][0] == by["asked"]), None) if by else None
-    sounds = [f"/api/voice/{offer(line, call, item)}" for line in say] if voice.ready() else []
+    live = voice.ready()
+    recorded = bool(say) and not live and all(voice.sample(line) for line in say)
+    sounds = [f"/api/voice/{offer(line, call, item)}" for line in say] if live or recorded else []
+    if call.turns and recorded:
+        call.turns[-1]["recorded"] = True
     return {"id": call_id, "kind": call.kind, "say": say, "sounds": sounds, "over": call.over, "outcome": call.outcome,
-            "turns": call.turns, "family": call.family, "visit": call.visit,
+            "turns": call.turns, "family": call.family, "visit": call.visit, "recorded": recorded,
             "day": DAYS[call.now.weekday()], "morning": call.morning_note() if call.kind == "night" else "", "people": call.next_plan["people"],
             "week": book.week(call.next_plan),
             "answers": [{"asked": a["asked"], "say": " ".join(a["say"]), "by": a["by"], "until": a.get("until", ""),
@@ -324,6 +329,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", "microphone=(self), camera=(), geolocation=()")
+        self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
         self.wfile.write(body)
 
@@ -342,6 +350,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply_json(HTTPStatus.OK, status())
         if path.startswith("/api/voice/"):
             line = spoken.get(path.rsplit("/", 1)[1])
+            clip = voice.sample(line) if line is not None else None
+            if clip:
+                try:
+                    return self.reply(HTTPStatus.OK, clip.read_bytes(), "audio/mpeg")
+                except OSError:
+                    return self.reply_json(HTTPStatus.NOT_FOUND, {"error": "Not found."})
             if line is None or not voice.ready():
                 return self.reply_json(HTTPStatus.NOT_FOUND, {"error": "Not found."})
             try:

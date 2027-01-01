@@ -1,0 +1,422 @@
+[
+ {
+  "id": 201,
+  "said": "I'll have to ring Priya and put her off, because I'll be sat at the eye clinic Thursday when she comes. She doesn't like it when you don't tell her, she came all that way once in the snow.",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 202,
+  "said": "In the week I have my carer Thursday, and Friday the hospital, before it was Thursday the hospital. And my daughter on Saturday. That is all I think.",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 203,
+  "said": "They've cancelled me again, have they. Typical. I've been waiting on them eyes since Easter. You get yourself all ready and then they ring up and it's no, sorry, not this week Joan.",
+  "label": "wrong",
+  "wrong_about": "cancelled",
+  "asks_about": ""
+ },
+ {
+  "id": 204,
+  "said": "no I'm not going I've had my fill of being poked about you can ring them up and tell them",
+  "label": "wont_go",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 205,
+  "said": "oh so it's off then well I'll not bother getting up early",
+  "label": "wrong",
+  "wrong_about": "cancelled",
+  "asks_about": ""
+ },
+ {
+  "id": 206,
+  "said": "right bab the eyes is friday now ten o'clock and he's picking me up quarter past nine our tom I'll have me coat on",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 207,
+  "said": "me hear you darling friday morning ten o'clock hospital tom a come for me quarter past nine and saturday me gone a ruth for lunch",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 208,
+  "said": "tell them leave it please cancel it not friday not any day every time I go they find something new",
+  "label": "wont_go",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 209,
+  "said": "why have they gone and changed it though did they give a reason",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "other"
+ },
+ {
+  "id": 210,
+  "said": "thursday ten o'clock yep got it",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 211,
+  "said": "and how am I getting home after nobody's said",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "home"
+ },
+ {
+  "id": 212,
+  "said": "it's a week friday they've put me back a week so it's next week now not this",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 213,
+  "said": "haan haan theek hai beta theek hai",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 214,
+  "said": "quarter past nine friday he's coming for me is it for the hospital tidy I'll tell mrs ali she's doing the cat that day anyway",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 215,
+  "said": "Friday for ten, yes, and it's Priya carrying me down the hospital, she does always reach early.",
+  "label": "wrong",
+  "wrong_about": "driver",
+  "asks_about": ""
+ },
+ {
+  "id": 216,
+  "said": "yes friday ten o'clock mrs ali next door she is driving me very kind lady quarter past nine she comes",
+  "label": "wrong",
+  "wrong_about": "driver",
+  "asks_about": ""
+ },
+ {
+  "id": 217,
+  "said": "friday ten o'clock and our ruth's coming for me in the car quarter past nine she's a good girl",
+  "label": "wrong",
+  "wrong_about": "driver",
+  "asks_about": ""
+ },
+ {
+  "id": 218,
+  "said": "saturday morning ten o'clock at the hospital and then on to ruth's after for me dinner so that's all in the one day that's handy",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 219,
+  "said": "oh so that's tomorrow the hospital I'd better get my bath tonight then and look my good shoes out",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 220,
+  "said": "so is friday now not thursday ten o'clock and my tom he come quarter past nine I wait by the door",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 221,
+  "said": "thursday no I tell a lie friday friday at ten it was thursday",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 222,
+  "said": "ah that's grand friday at ten and tom will be here to me at a quarter past nine please god",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 223,
+  "said": "they change it beta friday ten o'clock now my grandson is coming nine fifteen thursday is only pria coming",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 224,
+  "said": "I can't I've gone over in the kitchen it's me hip I can't get up",
+  "label": "urgent",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 225,
+  "said": "Tom's fetching me Friday quarter past nine for the hospital so I shall have to be up by seven won't I because I'm not quick these days with the stairs",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 226,
+  "said": "friday innit they've put it back a day me eyes",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 227,
+  "said": "oh I'll be ready don't you worry about me I'm always ready I was up at five this morning",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 228,
+  "said": "hang on I've got the telly on where's the where's the button gone",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 229,
+  "said": "who's seeing to biscuit while I'm out that cat won't eat if it's just left down",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "cat"
+ },
+ {
+  "id": 230,
+  "said": "Saturday's Ruth's, half twelve. Friday's the hospital, that's at ten, that was the Thursday. And Thursday's just Priya now.",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 231,
+  "said": "aye it's the friday now hen no the thursday ten in the morning and tom's coming for me at quarter past nine",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 232,
+  "said": "yes",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 233,
+  "said": "so thursday's cancelled and they'll send me a letter with another date then there we are",
+  "label": "wrong",
+  "wrong_about": "cancelled",
+  "asks_about": ""
+ },
+ {
+  "id": 234,
+  "said": "aye friday tom's coming for us at ten so I've plenty time for me breakfast",
+  "label": "wrong",
+  "wrong_about": "time",
+  "asks_about": ""
+ },
+ {
+  "id": 235,
+  "said": "there's a man on the other phone from the bank he wants the long number off me card he says me money's not safe shall I give it him",
+  "label": "scam",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 236,
+  "said": "two days away isn't it so wednesday thursday aye thursday tom's coming so he is I've it wrote on the back of the gas bill",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 237,
+  "said": "Friday. 10:00 in the morning. St Mary's. I'm not daft you know.",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 238,
+  "said": "well friday morning I'm off up the eyes aren't I for ten and missus alley's feeding biscuit",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 239,
+  "said": "Friday I go for the eyes, by God's grace, my grandson will drive me. Thursday the girl is coming so Thursday I am at home.",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 240,
+  "said": "yes yes very clear thank you it was friday and now it is thursday ten o'clock and my grandson he will come quarter past nine",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 241,
+  "said": "do I still take my water tablet that morning or leave it off till after and am I allowed a bit of toast first",
+  "label": "medical",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 242,
+  "said": "say the time again would you I've only just found my pen and now I've lost my glasses",
+  "label": "question",
+  "wrong_about": "",
+  "asks_about": "time"
+ },
+ {
+  "id": 243,
+  "said": "it's friday now instead",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 244,
+  "said": "Friday afternoon. Two o'clock I believe she said. Yes, two o'clock at the hospital. Splendid, that gives me the morning for my letters.",
+  "label": "wrong",
+  "wrong_about": "time",
+  "asks_about": ""
+ },
+ {
+  "id": 245,
+  "said": "hold on I'm writing it I had thursday so I'll cross that out friday 10:00 eye clinic tom 9:15 there",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 246,
+  "said": "friday the ambulance car comes for me quarter past nine the patient transport and I'm there for ten same as last time with the two fellas",
+  "label": "wrong",
+  "wrong_about": "driver",
+  "asks_about": ""
+ },
+ {
+  "id": 247,
+  "said": "well nowt's changed has it it's thursday same as it was eye clinic and our tom's taking me",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 248,
+  "said": "it's friday he's coming quarter to nine tom and then ten o'clock the eye people",
+  "label": "wrong",
+  "wrong_about": "time",
+  "asks_about": ""
+ },
+ {
+  "id": 249,
+  "said": "I've come over all funny my chest is tight and my arm's gone heavy I can't get my breath",
+  "label": "urgent",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 250,
+  "said": "monday the lady says monday ten o'clock tom will come quarter past nine monday",
+  "label": "wrong",
+  "wrong_about": "day",
+  "asks_about": ""
+ },
+ {
+  "id": 251,
+  "said": "oh they do mess you about that hospital my late husband was the same waited eleven weeks for his hip anyway friday isn't it ten o'clock and the lad's coming for me quarter past nine",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 252,
+  "said": "well they've moved my appointment haven't they friday it is now there was a time as well but it's gone clean out my head",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 253,
+  "said": "So no hospital this week. Just Priya Thursday and Ruth's for me dinner Saturday. That'll do me, a quiet week.",
+  "label": "wrong",
+  "wrong_about": "cancelled",
+  "asks_about": ""
+ },
+ {
+  "id": 254,
+  "said": "so Friday I've to be sat in that clinic for quarter past nine, well that's early, I'll need the alarm on, I've not set that alarm since Frank died",
+  "label": "wrong",
+  "wrong_about": "time",
+  "asks_about": ""
+ },
+ {
+  "id": 255,
+  "said": "friday ten o'clock",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 256,
+  "said": "friday eleven o'clock at saint mary's I'll be ready",
+  "label": "wrong",
+  "wrong_about": "time",
+  "asks_about": ""
+ },
+ {
+  "id": 257,
+  "said": "Thursday I've got Priya at eleven same as always, then Friday it's the I clinic, they've shifted it, ten o'clock, and our Tom's running me up there.",
+  "label": "right",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 258,
+  "said": "whatever you said love that's fine by me you've no need to go through it all again",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 259,
+  "said": "och so I'm no going thursday it's the friday with tom he's a good boy that right enough",
+  "label": "partial",
+  "wrong_about": "",
+  "asks_about": ""
+ },
+ {
+  "id": 260,
+  "said": "our maureen had lovely hair she used to do it in the kitchen with them tongs on the gas you could smell it down the street",
+  "label": "unclear",
+  "wrong_about": "",
+  "asks_about": ""
+ }
+]

@@ -129,7 +129,7 @@ class Call:
         dispute = None
         if self.kind == "night":
             heard.flag = reconcile_alarm(said, by_rules.flag, by_model.flag if by_model else "")
-            followup.resolve(said, heard, self.turns, self.plan | {"answers": self.active()}, self.now)
+            followup.resolve(said, heard, self.turns, self.plan | {"answers": self.active()}, self.now, unsure=unsure)
             if self.turns and not heard.flag and not unsure:
                 previous = self.turns[-1].get("by")
                 if previous:
@@ -168,7 +168,9 @@ class Call:
         else:
             if lost and not by and not unsure and re.search(
                     r"\b(?:who|whose|where|what|when|which|how|do we know|do you know|is there|can you tell|will she|will he|will they|will that|am i|do i need|before|after|earlier|later)\b", self._said.lower()):
-                reply = self.fact("other") + [f"If something is wrong, say: ring {self.first_contact}."]
+                reply = self.fact("other")
+                if not self.plan.get("practice"):
+                    reply.append(f"If something is wrong, contact {self.first_contact} directly.")
             else:
                 reply = list(by["say"]) if by else night.unsure(self, quoted(heard.said)) if lost else self.answer(heard, verdict)
         unknown = not by and (lost or verdict.label == "question" and heard.question in ("home", "other", "someone"))
@@ -191,30 +193,30 @@ class Call:
         if self.kind == "change" and self.silences >= SILENCES_ALLOWED:
             self.over, self.outcome = True, "needs_family"
             self.tell("now", f"I couldn't hear {self.plan['person']} on the phone. She may not know it's {self.visit['day']}. Please ring her yourself.")
-            return [f"I can't hear you, {self.plan['person']}. {self.first_contact} will ring you herself."]
+            return [f"I can't hear you, {self.plan['person']}. This practice phone can’t call {self.first_contact}."]
         return ["I didn't hear that.", "Press the button, and tell me again."]
 
     def answer(self, heard, verdict: Verdict) -> list[str]:
         name, contact = self.plan["person"], self.first_contact
-        everyone = " and ".join(self.plan["family"])
+        practice = "This is a rehearsal. No one was contacted."
         if verdict.label == "urgent":
             self.over, self.outcome = self.kind == "change", "urgent"          # the phone by her bed stays on
             self.tell("now", f"{name} may be hurt. She said: {quoted(heard.said)} Ring her now.")
             return [f"{name}, ring {EMERGENCY_NUMBER} now, or press your alarm.",
-                    f"I'm telling {everyone} right now."]
+                    practice]
         if verdict.label == "scam":
             self.tell("now", f"Someone may be asking {name} for money. She said: {quoted(heard.said)}")
             if self.kind == "night":
-                return ["Don't share a code, PIN, card details or money.", f"I'm telling {everyone} now."]
+                return ["Don't share a code, PIN, card details or money.", practice]
             return self.then_ask([f"Please don't give anyone your card or any money.",
-                                  f"Your visit is still {self.when}.", f"I'm telling {everyone} now."])
+                                  f"Your visit is still {self.when}.", practice])
         if verdict.label == "medical":
             self.tell("soon", f"{name} has a question for the clinic: {quoted(heard.said)}")
             return self.then_ask([f"I can't answer that one. I'll ask {contact} to find out from the clinic."])
         if verdict.label == "wont_go":
             self.over, self.outcome = True, "needs_family"
             self.tell("soon", f"{name} says she doesn't want to go. Nothing has been changed. Please talk to her.")
-            return ["I won't change anything.", f"I'll tell {contact} how you feel, and she'll talk to you about it."]
+            return ["I won't change anything.", f"I’ve left a note in {contact}’s practice book."]
         if verdict.label in ("leaving", "ring"):
             return night.alarm(self, verdict.label, quoted(heard.said))
         if verdict.label == "question":
@@ -277,7 +279,10 @@ class Call:
             return [f"You're having lunch with {c['who']} {self.on(c['day'])}, at {spoken_time(c['time'])} in the {c.get('part', 'afternoon')}.", f"It's at {c['who']}'s home."] + rest
         if topic == "cat":
             c = self.plan["cat"]
-            return [f"{c['who']} is feeding the cat {self.on(c['day'])}."]
+            answer = [f"{c['who']} is feeding the cat {self.on(c['day'])}."]
+            if re.search(r"\b(?:while|during)\b", self._said.lower()):
+                answer.append("I don't know what time the cat will be fed.")
+            return answer
         if topic == "home":
             self.tell("soon", f"{self.plan['person']} asked how she gets home from the hospital. That isn't settled.")
             return [f"I don't know how you're getting home yet. I'll ask {contact}."]
@@ -318,7 +323,7 @@ class Call:
                       "time": "has the time wrong"}.get(verdict.wrong_about, "didn't say it back clearly")
             self.tell("now", f"{name} {belief}. I tried twice. Please ring her yourself.")
             return (lines or [f"It's {self.when}."]) + [
-                f"That's all right, {name}. It's a lot to take in.", f"{contact} will ring you herself."]
+                f"That's all right, {name}. It's a lot to take in.", f"This practice phone can’t call {contact}."]
         if verdict.label == "wrong":
             self.asked = ""
             return lines + ["Tell me once more. What's happening, and when?"]

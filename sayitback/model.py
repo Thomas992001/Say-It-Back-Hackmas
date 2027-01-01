@@ -33,10 +33,14 @@ SCHEMA["required"] = list(SCHEMA["properties"])
 NIGHT_FLAGS = ("none", "urgent", "leaving", "ring", "scam", "medical")
 NIGHT_TOPICS = ("none", "day", "missed", "ready", "time", "driver", "place", "home", "now", "where", "go_home", "someone",
                 "worry", "bother", "this_voice", "thanks", "carer", "lunch", "cat", "other", "pickup", "interval", "previous_day", "unsupported")
+DETAILS = ("none", "day", "time", "person", "place", "previous", "gap", "absent", "ambiguous")
 NIGHT_SCHEMA = {
-    "type": "object", "additionalProperties": False, "required": ["flag", "topic", "relation", "same_as", "check", "days"],
+    "type": "object", "additionalProperties": False, "required": ["flag", "topic", "relation", "same_as", "check", "days", "anchor", "detail", "repair"],
     "properties": {"flag": {"type": "string", "enum": list(NIGHT_FLAGS)}, "topic": {"type": "string", "enum": list(NIGHT_TOPICS)}, "relation": {"type": "string", "enum": ["new", "follow", "reject", "repeat"]},
                    "same_as": {"type": "integer"},
+                   "anchor": {"type": "integer", "enum": [0, 1, 2, 3]},
+                   "detail": {"type": "string", "enum": list(DETAILS)},
+                   "repair": {"type": "boolean"},
                    "check": {"type": "string", "enum": ["same_object_same_fact", "different", "unclear"]}, "days": _words},
 }
 
@@ -51,8 +55,12 @@ def context(turns, answers):
             history.append(f"family question {index}" if index else "unavailable")
         else:
             topic = turn["topic"]
-            history.append(topic if topic in NIGHT_TOPICS and not turn.get("unknown") else "unresolved")
-    return "Recent topics: " + " > ".join(history) if history else ""
+            pair = topic.split(":")
+            if len(pair) == 3 and pair[0] == "order" and set(pair[1:]) <= {"carer","lunch","cat","visit"}:
+                history.append("compared " + " then ".join(pair[1:]))
+            else:
+                history.append(topic if topic in NIGHT_TOPICS and not turn.get("unknown") else "unresolved")
+    return "Recent topics: " + " > ".join(f"#{len(history)-i} {t}" for i,t in enumerate(history)) if history else ""
 
 
 def ready() -> bool:
@@ -144,6 +152,9 @@ def tidy(notes: dict, said: str, calendar: dict[str, str]) -> Heard:
                  loose=times("loose"), drivers=words("drivers"),
                  cancelled=notes.get("cancelled") is True,
                  relation=notes.get("relation") if notes.get("relation") in ("follow", "reject", "repeat") else "",
+                 anchor=notes["anchor"] if type(notes.get("anchor")) is int and 0 <= notes["anchor"] <= 3 else 0,
+                 detail=notes["detail"] if notes.get("detail") in DETAILS[1:] else "",
+                 repair=notes.get("repair") is True,
                  checked=notes.get("check") == "same_object_same_fact",
                  same=notes["same_as"] if type(notes.get("same_as")) is int and notes["same_as"] > 0
                  and notes.get("check") in (None, "same_object_same_fact") else 0)

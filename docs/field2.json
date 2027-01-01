@@ -1,0 +1,115 @@
+[
+  {
+    "utc": "2027-01-01T13:18:07.773341+00:00",
+    "state": "cold",
+    "request": "challenge",
+    "name": "say-it-back",
+    "private": true,
+    "code": 200,
+    "headers_ms": 4977.7,
+    "body_ms": 4978.2
+  },
+  {
+    "utc": "2027-01-01T13:18:13.669429+00:00",
+    "state": "running",
+    "request": "say",
+    "name": "say-it-back",
+    "private": true,
+    "code": 200,
+    "headers_ms": 1571.4,
+    "body_ms": 1572.0,
+    "said": "Where are my glasses?",
+    "reply": [
+      "Your glasses are in the kitchen drawer."
+    ],
+    "by": "Ruth",
+    "disputed": false,
+    "unknown": false,
+    "woke": false,
+    "listener": "claude",
+    "recovered_turns": 0,
+    "trouble": false
+  },
+  {
+    "utc": "2027-01-01T13:18:17.116966+00:00",
+    "state": "running",
+    "request": "say",
+    "name": "say-it-back",
+    "private": true,
+    "code": 200,
+    "headers_ms": 1152.0,
+    "body_ms": 1152.5,
+    "said": "No. That drawer is completely empty. Please stop saying that.",
+    "reply": [
+      "I'll stop saying that.",
+      "I'll ask Ruth to check."
+    ],
+    "by": null,
+    "disputed": true,
+    "unknown": false,
+    "woke": false,
+    "listener": "claude",
+    "recovered_turns": 1,
+    "trouble": false
+  },
+  {
+    "utc": "2027-01-01T13:18:23.536315+00:00",
+    "state": "cold",
+    "request": "say",
+    "name": "say-it-back",
+    "private": true,
+    "code": 200,
+    "headers_ms": 6739.5,
+    "body_ms": 6740.2,
+    "said": "Where are my spectacles?",
+    "reply": [
+      "I don't know that one. I'll ask Ruth."
+    ],
+    "by": null,
+    "disputed": false,
+    "unknown": true,
+    "woke": false,
+    "listener": "claude",
+    "recovered_turns": 2,
+    "trouble": false
+  },
+  {
+    "utc": "2027-01-01T13:18:32.026012+00:00",
+    "state": "running",
+    "request": "say",
+    "name": "say-it-back",
+    "private": true,
+    "code": 200,
+    "headers_ms": 1239.4,
+    "body_ms": 1240.0,
+    "said": "Where is my scarf?",
+    "reply": [
+      "Your scarf is on the blue chair."
+    ],
+    "by": "Ruth",
+    "disputed": false,
+    "unknown": false,
+    "woke": false,
+    "listener": "claude",
+    "recovered_turns": 3,
+    "trouble": false
+  },
+  {
+    "utc": "2027-01-01T13:18:34.184773+00:00",
+    "state": "running",
+    "request": "status",
+    "name": "say-it-back",
+    "private": true,
+    "code": 200,
+    "headers_ms": 753.7,
+    "body_ms": 754.3,
+    "status": {
+      "voice": false,
+      "model": true,
+      "sprite": true,
+      "pinecone": false,
+      "box": false,
+      "workos": false
+    }
+  }
+]

@@ -96,7 +96,9 @@
         return state("failed", "The first reply didn’t match.", "The phone didn’t give the expected family answer. Try a fresh call.");
       }
       state("ready", "You’re Joan.");
-      microphone = makeMic(c);
+      get("data").textContent = dataNote(true);
+      if (view.recorded) get("mode").textContent += " · Recorded voice";
+      microphone = servicesKnown ? makeMic(c) : null;
       micButton.hidden = !microphone;
       input.placeholder = microphone ? "Or type in English" : "Type in English";
       listen(false);
@@ -213,7 +215,7 @@
       if (c !== active) return;
       const kept = !second.turn.woke && second.turn.by?.asked === other && reply(second.turn) === otherAnswer;
       control(second.turn, kept, kept ? "Still answered" : "Reply didn’t match");
-      if (paused && kept) state("verified", "Joan stopped one reply.", "Only this call changed. No one was contacted.");
+      if (paused && kept) state("verified", "Joan stopped one reply.", "The pause stays in this rehearsal. Nobody was contacted.");
       else state("failed", "The checks didn’t pass.", "These are the replies the phone gave on this call.");
     } catch (e) {
       if (audio && c === active && dialog.dataset.state === "waiting" && /Deepgram/.test(e.message)) {
@@ -229,6 +231,11 @@
   dialog.onclose = () => { if (!dialog.open) stop(); };
   micButton.onclick = () => {
     if (!microphone || isOff(micButton) || dialog.dataset.state !== "ready") return;
+    if (!allowMic(active?.id, !!active?.deepgram, true)) {
+      get("status").textContent = "Microphone off. Type or use the example.";
+      input.focus();
+      return;
+    }
     run++;
     hush();
     if (micButton.getAttribute("aria-pressed") !== "true") {

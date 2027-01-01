@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import re
 
+from . import binding, clarify
 from .family import DAYS
-from .listen import Heard, find_times
+from .listen import Heard, find_days, find_times
 
 # Event words must be explicit, or absent. A new word in "When is the concert?"
 # is evidence against silently filling in "hospital" or the previous topic.
@@ -130,6 +131,26 @@ _MEAL_DETAIL = re.compile(
 _RELATIVE_DAY = re.compile(r"\b(?:day (?:after|before)|same day as|following day|next day)\b")
 
 
+def _home_visitor(text, plan, now):
+    """A date alone can identify a visitor only if the plan has a unique event."""
+    if not re.search(r"\b(?:who(?:'s| is| will be)|(?:have i got|is(?: there)?|am i expecting) (?:any|some)(?:one|body))"
+                     r" (?:coming|calling|visiting|popping|due)\b", text):
+        return ""
+    if re.search(r"\b(?:before|after|instead|not|except|next week|cancelled|isn't|won't|over lunchtime)\b",text):
+        return ""
+    if re.search(r"\b(?:to|at) (?!mine\b|my (?:home|house|place)\b|see me\b|me\b|help me\b)",text):
+        return ""
+    dates = find_days(text, now)
+    if not dates:
+        return ""
+    for a,b in zip(dates,dates[1:]):
+        if not re.search(r"\b(?:sorry|rather|actually|i mean|no)\b",text[a[1]:b[0]]):
+            return "other"
+    day = dates[-1][2]
+    matches = [k for k in ("carer","visit","cat","lunch") if plan[k]["day"] == day]
+    return "carer" if matches == ["carer"] else "other"
+
+
 def _calendar(text, last, plan, now, clinic, carer, cat, lunch):
     """Answer only relations that follow from the recorded dates for this week."""
     dates = {k: DAYS.index(plan[k]["day"]) for k in ("carer", "cat", "lunch", "visit")}
@@ -175,7 +196,7 @@ def _calendar(text, last, plan, now, clinic, carer, cat, lunch):
     return ""
 
 
-def resolve(said: str, heard: Heard, turns: list[dict], plan: dict, now) -> None:
+def resolve(said: str, heard: Heard, turns: list[dict], plan: dict, now, *, unsure=False) -> None:
     """Route the requested fact, retaining the previous subject only when justified."""
     if heard.flag or not said.strip():
         return
@@ -199,6 +220,15 @@ def resolve(said: str, heard: Heard, turns: list[dict], plan: dict, now) -> None
             heard.same = 0
         if topic not in {"day", "time"}:
             heard.days = []
+
+    if not family and not unsure and heard.relation != "reject":
+        confirmed = clarify.route(text, turns, plan, now)
+        if confirmed:
+            choose("clarify:declined" if confirmed == "other" and last.startswith("clarify:") else confirmed)
+            return
+    if unsure and last.startswith("clarify:"):
+        choose("other")
+        return
 
     if re.fullmatch(r"(?:please |could you |can you |sorry )*(?:one more time|say (?:it|that) again|repeat (?:it|that)|pardon)(?: please)?", text):
         if last in _WEEK | _CLINIC | {"interval", "previous_day", "driver", "pickup"}:
@@ -236,6 +266,30 @@ def resolve(said: str, heard: Heard, turns: list[dict], plan: dict, now) -> None
             first,second = sorted((last,"visit"), key=lambda k: DAYS.index(plan[k]["day"]))
             choose("order:" + first + ":" + second)
             return
+        if not (carer or named_ride or clinic or at_lunch or cat or unsure):
+            visitor = _home_visitor(text,plan,now)
+            if visitor:
+                choose(visitor)
+                return
+        # Being on duty that day does not prove simultaneous attendance.
+        if cat and re.search(r"\bwho(?:'s| is| will be| will) (?:feed|feeding|looking after|minding)\b",text) and re.search(
+                r"\b(?:while|during)\b", text) and not re.search(r"\b(?:sorry|actually|rather|instead|not|except)\b", text):
+            choose("cat")
+            return
+        # A time of arrival cannot establish how long a visit lasts.
+        if re.search(r"\b(?:will|would|is|was)\b.*\b(?:be|stay|here|there)\b.*\b(?:over (?:lunchtime|lunch|dinner|night)|through|until|till|still|during)\b",text):
+            choose("other")
+            return
+        # A request about doing "that" refers to the most recent activity.
+        # Feeding has a named person and day but no scheduled time.
+        if last=="cat" and not (clinic or carer or at_lunch or named_ride) and re.search(
+                r"\b(?:time|hour|when exactly)\b.*\b(?:do|doing|done|feed|feeding)\b",text):
+            choose("other")
+            return
+        if last=="lunch" and not (clinic or carer or named_ride or cat) and re.search(
+                r"^(?:and |so )?(?:what|which) time (?:are|will|do|shall) we (?:be )?(?:eat|eating|have lunch)(?: there| then| again| please)*$",text):
+            choose("lunch")
+            return
         # A comparison needs both operands. An unresolved prior time cannot be
         # reconstructed from the one known pickup time in the next question.
         if (previous.get("unknown") or last == "cat") and re.search(
@@ -262,6 +316,34 @@ def resolve(said: str, heard: Heard, turns: list[dict], plan: dict, now) -> None
                 r"(?:(?:are we eating |will i need to go out,? or is it )?at )?"
                 r"(?:mine|hers|my place|her place)(?: or (?:at )?(?:mine|hers|my place|her place))?", text):
             choose(last)
+            return
+    if not family and re.search(r"\b(?:appointment|visit|session|lunch|meeting|it|that)(?:'s| is| be| all| going to be)* over\b", text):
+        choose("other")
+        return
+    if not family and not unsure and heard.detail:
+        # Detect specific names locally. Neither the family plan nor previous
+        # utterances have to be disclosed to resolve a numbered reference.
+        focus = _REPAIR.split(text)[-1] if heard.repair else text
+        explicit = {k for k in _WEEK if _named(focus,plan[k]["who"])}
+        if _VISIT.search(focus) or re.search(r"\b(?:appointment|doctor|clinic|consultant)\b",focus):
+            explicit.add("visit")
+        if _RIDE.search(focus) or _named(focus,plan["visit"]["driver"]):
+            explicit.add("ride")
+        for key, pattern in (("cat", r"\b(?:cat|kitten|biscuit)\b"), ("carer", r"\b(?:carer|home help)\b"),
+                             ("lunch", r"\b(?:lunch|luncheon)\b")):
+            if re.search(pattern,focus):
+                explicit.add(key)
+        cross_ride = (heard.question in {"pickup", "driver"} and
+                      (explicit & _WEEK or (last in _WEEK and not explicit and
+                                            re.search(r"\b(?:there|too|for that|as well)\b",focus))))
+        if cross_ride:
+            choose("other")
+            return
+        resolved = binding.bind(heard, turns, explicit)
+        if resolved:
+            choose(resolved)
+            if heard.repair:
+                heard.days = []
             return
     if not family and (last or previous.get("unknown") or _REPAIR.search(text) or cat or at_lunch or carer):
         if re.search(r"\b(?:finish(?:es)?|ends?|lasts?|duration|leaves?|leaving|how long .* stay)\b", text):

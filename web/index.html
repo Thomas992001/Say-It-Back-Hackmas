@@ -127,9 +127,10 @@
     <div id="you" hidden>
       <h3 id="you-title"></h3>
       <div id="samples"></div>
+      <p class="hint" id="data-note">Use fictional examples only. Nobody is contacted.</p>
       <form id="typed">
         <label for="said">Or type what Joan says</label>
-        <div class="line"><input id="said" name="said" maxlength="600" autocomplete="off"><button type="submit" class="main">Say it</button></div>
+        <div class="line"><input id="said" aria-describedby="data-note" spellcheck="false" name="said" maxlength="600" autocomplete="off"><button type="submit" class="main">Say it</button></div>
       </form>
     </div>
     <p class="tally" id="tally" hidden></p>
@@ -206,9 +207,10 @@
         <span id="challenge-mic-label">Tap to speak</span>
       </button>
       <p id="challenge-status" role="status"></p>
+      <p id="challenge-data" class="hint">Use fictional details. Nobody is contacted.</p>
       <form id="challenge-form">
         <label class="sr" for="challenge-input">Type Joan’s objection in English</label>
-        <input id="challenge-input" autocomplete="off" maxlength="600" required placeholder="Or type in English">
+        <input id="challenge-input" aria-describedby="challenge-data" spellcheck="false" autocomplete="off" maxlength="600" required placeholder="Or type in English">
         <button type="submit" id="challenge-send" class="main">Send</button>
       </form>
       <button type="button" id="challenge-sample">Use example · “That’s wrong.”</button>
