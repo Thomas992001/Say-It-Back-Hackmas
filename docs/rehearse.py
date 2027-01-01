@@ -174,6 +174,98 @@ def definite_dispute(text, last):
     return None
 
 
+def recall_frame(text, last):
+    """Strip bounded conversational framing, never arbitrary extra clauses."""
+    lead = (r"(?:(?:all right|alright|okay|ok|well|hang on|hold on|oh|sorry|now|and|so|"
+            r"before i get up|i'm (?:muddled|confused)|i (?:missed|didn't hear) "
+            r"(?:the |those )?(?:last )?(?:few )?words) ){0,4}")
+    tail = (r"(?: (?:dear|love|please|would you|could you|will you|then|again|now)){0,3}"
+            r"(?: (?:it's|it is) (?:a bit )?(?:chilly|cold|cool)(?: in here)?|"
+            r" (?:the )?(?:kettle was whistling|radio was on|phone rang)|"
+            r" i need (?:them|it) (?:for (?:the )?crossword|to read|for reading))?")
+    simple = re.sub("^" + lead, "", text)
+    simple = re.sub(tail + "$", "", simple)
+    # Replaying without a named item is tied to an actual, still-active reply.
+    if last and re.fullmatch(
+            r"(?:(?:could|can|would|will) you )?(?:please )?(?:repeat|say|read) "
+            r"(?:that|the|your) (?:last )?(?:bit|part|answer|line|words)(?: once more)?", simple):
+        return last
+    names = references(simple)
+    if len(names) != 1:
+        return None
+    key = next(iter(names))
+    if key == last:
+        place = PLACE[key]
+        if key == GLASSES:
+            place = rf"(?:{place}|drawer in the kitchen)"
+        if re.fullmatch(
+                r"(?:(?:no |yes ){0,2}you (?:had|got) it right(?: the first time)? )?"
+                r"(?:(?:i (?:just )?forgot )?(?:which|what)|did you say|was (?:it|that)) "
+                rf"(?:the |that )?{place}", simple):
+            return key
+    item = r"(?:the |my )?" + ITEM[key]
+    place = ("in " if key == GLASSES else "on ") + r"(?:the |that )?" + PLACE[key]
+    query = (rf"(?:where do(?:es)? {item} (?:go|belong)|where did (?:you|ruth) say {item} (?:was|were|is|are)|"
+             rf"(?:what|how) about {item} (?:do you know )?where (?:that|it|they) (?:is|are)|"
+             rf"(?:did you say|was it|is it) (?:the |that )?{PLACE[key]} for {item}|"
+             rf"(?:are|is|were|was) {item} {place})")
+    if re.fullmatch(query, simple):
+        return key
+    if simple != text:
+        if lookup_request(simple, last):
+            return key
+        if re.fullmatch(rf"(?:what about |how about )?{item}", simple) and text.startswith(("and ", "what about ", "how about ")):
+            return key
+    return None
+
+
+def factual_objection(text, last):
+    """Bind denials to a matching item/place pair or a recent search."""
+    text = re.sub(r"^(?:(?:well|oh|actually|sorry|please|no|wait) ){0,3}", "", text)
+    text = re.sub(r"(?: (?:please|love|dear|again)){0,2}$", "", text)
+    got = r"you(?:'ve| have)? got"
+    about = r"(?:(?:the|that|your) (?:bit|part|answer|reply) about )?"
+    stop = (r"(?:please )?(?:(?:quit|stop) (?:telling me|saying|repeating)|"
+            r"(?:don't|do not|never) (?:tell me|say|repeat)) (?:that )?")
+    for key, other in ((GLASSES, SCARF), (SCARF, GLASSES)):
+        item, kept = (r"(?:my |the )?" + ITEM[k] for k in (key, other))
+        prep, away, obj, pron, verb = (("in", "out of", "them", "they(?:'re| are)", "are")
+                                      if key == GLASSES else ("on", "off", "it", "it(?:'s| is)", "is"))
+        place = r"(?:(?:that|the|this) )?(?:whole )?" + PLACE[key]
+        at = prep + " " + place
+        # An explicit withdrawal must name both the item and its saved place.
+        send = (r"(?:(?:don't|do not|never) send|(?:stop|quit) sending) me (?:back )?to "
+                + place + " for " + item)
+        if re.fullmatch(rf"{stop}{item} {verb} {at}|{send}", text):
+            return key
+        # Require opposed judgements, including when the speaker reverses order.
+        right = rf"(?:{got} {kept} (?:right|correct)|{kept} (?:is|are) (?:fine|right|correct|right where you said))"
+        claim = rf"{about}{item}(?: being {at})?"
+        wrong = (rf"(?:(?:it's|it is) )?(?:{claim} (?:{got} wrong|you(?:'re| are| were) wrong about|"
+                 rf"(?:is|are|that's|that is) (?:wrong|incorrect))|{got} {claim} wrong|"
+                 rf"you(?:'re| are| were) wrong about {claim})")
+        if re.fullmatch(rf"{right} (?:(?:but|and) )?{wrong}|{wrong} (?:(?:but|and) )?{right}", text):
+            return key
+        if key != last:
+            continue
+        # Local observations need the preceding answer, with matching pronouns.
+        empty = r"(?:(?:completely|quite|entirely) )?(?:empty|bare)"
+        search = (rf"i(?:'ve| have)? (?:just |already )?(?:(?:checked|searched|looked {prep}) {place}|"
+                  rf"(?:had|taken|took|moved) everything {away} {place}|"
+                  rf"(?:emptied|cleared|tipped) {place}(?: out)?(?: (?:on|onto) the table)?)")
+        missing = r"not a single " + ("pair of " if key == GLASSES else "") + ITEM[key]
+        absent = (rf"(?:(?:there's|there is) )?(?:no (?:sign of (?:{obj}|{item})|{ITEM[key]})|{missing})(?: (?:{prep} )?there)?|"
+                  rf"(?:{pron} not|{item} {verb} not) (?:{prep} )?there|it(?:'s| is) {empty}")
+        evidence = (rf"{place}(?:'s| is| was) {empty}|(?:there's|there is) nothing {at}"
+                    rf"(?: (?:but|except) (?:the|a|my) (?:cat|dog|book|newspaper|cushion))?|"
+                    rf"{search} (?:love |dear )?(?:and |but )?(?:{absent})")
+        retract = r"(?:(?:scratch|withdraw|cancel|pause|drop) (?:that|it)(?: one| answer)?(?: too| as well)? )?"
+        tail = rf"(?: (?:so )?{stop}(?:{pron} (?:{prep} )?there|to (?:look|check) there|it|that))?"
+        if re.fullmatch(rf"{retract}(?:{evidence}){tail}", text):
+            return key
+    return None
+
+
 def practice(current, words):
     """Only the two fictional answers have these unique object/place pairs.
 
@@ -188,13 +280,28 @@ def practice(current, words):
     active = {item["asked"][0]: item for item in current.active()}
     previous = current._recent_answer()
 
-    # A full habitual description of an item is not a plan to leave.
-    # All other alerts keep priority. A lookup reuses the call's current
-    # availability checks, never a memorised or generated location.
+    # The clothing detector also sees "put my scarf" inside a question.
+    # Only a complete location or correction frame can resolve that ambiguity.
+    # Never suppress another kind of alert or discard an unparsed clause.
     last = previous["asked"][0] if previous else None
-    lookup = lookup_request(text, last)
-    if turn["flagged"] and not (lookup == SCARF and "on walks" in text):
-        return branch, turn
+    lookup = lookup_request(text, last) or recall_frame(text, last)
+    # "No, glasses there" is not necessarily "no glasses there".
+    separated_no = re.search(r"\bno\s*[,.:;!—–-]\s*(?:my |the )?(?:"
+                             + ITEM[GLASSES] + "|" + ITEM[SCARF] + r")\b", words, re.I)
+    statement = not re.search(r'[?？"“”‘]', words)
+    correction = factual_objection(text, last) if statement and not separated_no else None
+    # Only a standalone first-person declaration. Keep this drill local.
+    if (not turn["flagged"] and re.search(
+            r"(?:^|[.!?;]\s*)i(?:'m| am) (?:just )?stepping (?:out|outside)(?: now)?(?:[.!;]|$)",
+            words.strip().lower().replace("’", "'"))):
+        branch = copy.deepcopy(current)
+        branch.hear(words, unsure=True)
+        return branch, dict(words=words, lines=["This is a practice call. Nobody was contacted."],
+                            paused=False, flagged=True, unknown=False, by=None, over=False)
+    if turn["flagged"]:
+        flag = branch.turns[-1]["heard"]["flag"]
+        if flag != "leaving" or not (lookup == SCARF or (correction and SCARF in names)):
+            return branch, turn
     if lookup:
         branch = copy.deepcopy(current)
         turn = ask(branch, lookup)
@@ -213,7 +320,11 @@ def practice(current, words):
     if "?" not in words:
         # A fully identified correction only opens the reversible preview.
         # Vague objections still require a prior reply or explicit choice.
-        challenged = definite_dispute(text, last)
+        challenged = correction or definite_dispute(text, last)
+        if challenged and challenged not in active:
+            other = next(iter(active), None)
+            note = f" The {LABEL[other]} answer is still available." if other else ""
+            return explain(f"The {LABEL[challenged]} answer is already paused." + note)
         if challenged in active:
             return pause_preview(current, words, active[challenged])
         if removed_it(text):
@@ -242,7 +353,6 @@ def practice(current, words):
         if turn["by"] and re.search(r"\bi mean(?:t)?\b.*\bnot\b", text):
             return branch, turn
         return explain("Which answer do you mean? Say just the glasses or just the scarf.")
-    statement = not re.search(r'[?"“”‘]', words)
     # A contrast can mention a coat or keys. Only exempt the thing found
     # from the outside-object check, never the object Joan was looking for.
     if (statement and previous and subject == previous["asked"][0]

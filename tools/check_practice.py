@@ -346,5 +346,75 @@ class Practice(unittest.TestCase):
             self.assertFalse(reply["paused"], words)
 
 
+    def test_full_location_frame_distinguishes_wearing_from_lookup(self):
+        for question, reply in (
+                ("Do you know where I put my winter scarf?", rehearse.OTHER),
+                ("Okay, was it the kitchen drawer for my specs?", rehearse.ANSWER),
+                ("Yes, you had it right. I forgot which drawer.", rehearse.ANSWER),
+                ("And my scarf? I need it for reading.", rehearse.OTHER),
+                ("Hold on, I missed those last words. Where did Ruth say my glasses were?", rehearse.ANSWER),
+                ("Could you say the last part? The radio was on.", rehearse.ANSWER)):
+            with self.subTest(question=question):
+                result = self.act("answer", question)
+                self.assertFalse(result["paused"] or result["flagged"])
+                self.assertEqual(result["lines"], [reply])
+
+    def test_actual_alarm_has_priority_over_clothing_questions_and_disputes(self):
+        for body in ("Any idea where I put my scarf?",
+                     "You got my scarf right but my glasses are wrong.",
+                     "My specs are fine but the bit about my scarf being on the chair is wrong."):
+            for danger in ("I'm heading out now.", "I'm stepping outside.", "I can't breathe."):
+                for words in (body + " " + danger, danger + " " + body):
+                    self.act("start")
+                    alert = self.act("answer", words)
+                    self.assertTrue(alert["flagged"], words)
+                    self.assertFalse(alert["paused"] or alert["by"])
+
+    def test_direct_denial_blocks_renamed_repeats_without_changing_other_answer(self):
+        for question, correction, target, muted, other in (
+                (rehearse.SCARF, "You got my scarf right but my glasses are wrong.",
+                 "glasses", "Where do my readers belong?", rehearse.OTHER),
+                (rehearse.GLASSES, "I have cleared the drawer. No specs there.",
+                 "glasses", "Where do my spectacles belong?", rehearse.OTHER),
+                (rehearse.GLASSES, "I searched the drawer. Not a single pair of glasses there.",
+                 "glasses", "Where are my specs?", rehearse.OTHER),
+                (rehearse.SCARF, "The chair is completely bare.",
+                 "scarf", "Where did I leave my scarf?", rehearse.ANSWER),
+                (rehearse.SCARF, "That chair is quite bare. Quit telling me to look there.",
+                 "scarf", "Any idea where I put the scarf?", rehearse.ANSWER),
+                (rehearse.GLASSES, "You got my glasses right. It's the scarf you're wrong about.",
+                 "scarf", "Where is my wool scarf, dear?", rehearse.ANSWER)):
+            self.act("start")
+            self.act("answer", question)
+            choice = self.act("answer", correction)
+            self.assertTrue(choice["paused"], correction)
+            self.assertEqual(choice["subject"], target)
+            result = self.act("probe", muted)["probe"]
+            self.assertFalse(result["by"] or result["flagged"])
+            self.assertEqual(self.act("probe", rehearse.SCARF if target == "glasses" else rehearse.GLASSES)["probe"]["lines"], [other])
+            self.assertEqual(self.act("tomorrow")["passed"], [True, True])
+            self.assertTrue(self.act("keep")["passed"] == [True, True])
+
+    def test_second_denial_requires_a_separate_decision(self):
+        self.act("pause")
+        self.act("probe", rehearse.SCARF)
+        change = self.act("probe", "I cleared the chair. No scarf there.")
+        self.assertEqual(change["suggest"], "scarf")
+        self.act("dismiss")
+        self.assertEqual(self.act("probe", rehearse.SCARF)["probe"]["lines"], [rehearse.OTHER])
+        self.assertFalse(self.act("probe", rehearse.GLASSES)["probe"]["by"])
+
+    def test_incomplete_or_conflicting_frames_do_not_grant_permission(self):
+        for words in ("Did you say the bedroom drawer for my scarf?",
+                      "I checked the drawer. No, glasses there.", "I checked the drawer. No, specs!",
+                      "Where are her glasses, dear?", "Where's my scarf? I mean the boots.",
+                      "I checked his drawer. No glasses there.", "If the chair is bare, stop.",
+                      "I didn't check the drawer. Are you sure it's bare?",
+                      "The scarf and glasses are both wrong.", "Where is my second scarf?"):
+            self.act("start")
+            answer = self.act("answer", words)
+            self.assertFalse(answer["paused"] or answer["by"], words)
+
+
 if __name__ == "__main__":
     unittest.main()
