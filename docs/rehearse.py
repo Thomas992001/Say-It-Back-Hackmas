@@ -63,6 +63,8 @@ def location_request(text, key):
     return re.fullmatch(
         lead + r"(?:(?:(?:what|how) about |where(?:'s| are| is| did i (?:put|leave)|'d i (?:put|leave)|"
         r" should i look for)? |have you seen )?" + item + r"(?: are| is| gone)?|"
+        r"(?:what did you (?:say|tell me) about|(?:could|can|would) you repeat (?:the answer )?(?:about|for)) "
+        + item + r"|"
         r"(?:which |what )" + PLACE[key] + r"(?: did you (?:say|mean)| (?:was|is) (?:that|it))?|"
         r"(?:was (?:that|it) |did you say )" + place + r")(?: then| now| again| please)*", text, re.I)
 
@@ -156,6 +158,13 @@ def practice(current, words):
         reject = choices.rejection_refers_to(words, active[subject]) or ("?" not in words and re.fullmatch(
             r"(?:please )?(?:pause|stop|withdraw) (?:the |that |my )?(?:"
             + PLACE[subject] + "|" + ITEM[subject] + r") (?:answer|reply)(?: please)?", text))
+        # A polite stop request can end in a question mark. Require the
+        # named answer, never act on order alone or an indirect quotation.
+        direct_stop = re.fullmatch(
+            r"(?:(?:could|can|would|will) you (?:please )?|please )stop (?:telling|giving) me "
+            r"(?:(?:the |that )?(?:first|earlier|previous|other|last) one )?"
+            r"(?:the |that )?(?:bit|one|answer|part) about (?:the |that |my )?(?:"
+            + PLACE[subject] + "|" + ITEM[subject] + r")(?: please)?", text)
         # A negative observation at the end can overturn polite opening words.
         # Require a completed search, the matching place and a definite denial.
         searched = (previous == active[subject] and not re.search(r'[?\"“”]', words)
@@ -164,7 +173,7 @@ def practice(current, words):
                         r" i (?:just )?(?:took (?:every(?: last)? thing|everything) out of it|"
                         r"emptied it|checked it|looked there|searched it) (?:and|but) "
                         r"(?:they're|they are|it's|it is) not (?:in |on )?there", text))
-        if heard and (reject or searched) and turn.get("target") != subject:
+        if heard and (reject or direct_stop or searched) and turn.get("target") != subject:
             return pause_preview(current, words, active[subject])
         if turn["paused"] and (not heard or turn.get("target") != subject):
             return explain("Which answer should I pause? Please name one item.")

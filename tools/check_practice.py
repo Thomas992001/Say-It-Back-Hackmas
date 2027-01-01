@@ -129,6 +129,43 @@ class Practice(unittest.TestCase):
         self.assertTrue(self.act("probe", "Where are my glasses?")["probe"]["unknown"])
         self.assertEqual(self.act("probe", "What about the scarf?")["probe"]["lines"], [rehearse.OTHER])
 
+    def test_polite_stop_can_identify_an_earlier_reply(self):
+        for first, last, request, label in (
+                (rehearse.SCARF, rehearse.GLASSES,
+                 "Could you stop telling me the first one, the bit about the chair?", "scarf"),
+                (rehearse.GLASSES, rehearse.SCARF,
+                 "Would you please stop giving me that answer about the kitchen drawer?", "glasses")):
+            with self.subTest(label=label):
+                self.act("start")
+                self.act("answer", first)
+                self.act("answer", last)
+                result = self.act("answer", request)
+                self.assertTrue(result["paused"])
+                self.assertEqual(result["subject"], label)
+                self.assertTrue(self.act("probe", first)["probe"]["unknown"])
+                self.assertTrue(self.act("probe", last)["probe"]["by"])
+                self.assertEqual(self.act("tomorrow")["passed"], [True, True])
+
+    def test_polite_request_must_be_direct_and_heard(self):
+        self.assertFalse(self.act("answer", "Could you stop telling me the bit about the chair?")["paused"])
+        for words in ("Could you not stop telling me the bit about the chair?",
+                      'She said "Could you stop telling me the bit about the chair?"',
+                      "Would you stop telling me the bit about the chair and the drawer?"):
+            with self.subTest(words=words):
+                self.act("start")
+                self.act("answer", rehearse.SCARF)
+                self.assertFalse(self.act("answer", words)["paused"])
+
+    def test_recall_obeys_availability_even_after_switching_topics(self):
+        self.act("answer", rehearse.SCARF)
+        recall = "What did you say about my glasses again?"
+        self.assertEqual(self.act("answer", recall)["lines"], [rehearse.ANSWER])
+        self.assertTrue(self.act("answer", "That's wrong.")["paused"])
+        self.assertEqual(self.act("probe", "Could you repeat the answer about my scarf?")["probe"]["lines"],
+                         [rehearse.OTHER])
+        self.assertFalse(self.act("probe", recall)["probe"]["by"])
+        self.assertFalse(self.act("probe", "What did you say about her scarf?")["probe"]["by"])
+
     def test_no_location_match_overrides_an_alarm(self):
         self.act("answer", rehearse.SCARF)
         alert = self.act("answer", "I can't breathe. Stop giving me the drawer answer.")
