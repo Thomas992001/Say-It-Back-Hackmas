@@ -172,6 +172,102 @@ class Practice(unittest.TestCase):
         self.assertTrue(alert["flagged"])
         self.assertFalse(alert["paused"])
 
+    def test_other_object_found_at_the_answered_place(self):
+        for query, words, label in (
+                (rehearse.SCARF, "That's a jacket on the blue chair, not my winter scarf.", "scarf"),
+                (rehearse.GLASSES, "I found my keys in the drawer, not my specs.", "glasses")):
+            with self.subTest(words=words):
+                self.act("start")
+                self.act("answer", query)
+                self.assertTrue(self.act("answer", "Wait, let me check.")["waiting"])
+                result = self.act("answer", words)
+                self.assertTrue(result["paused"])
+                self.assertEqual(result["subject"], label)
+                self.assertTrue(self.act("probe", query)["probe"]["unknown"])
+                self.assertEqual(self.act("tomorrow")["passed"], [True, True])
+
+    def test_named_switch_changes_the_reply_used_for_slow_playback(self):
+        for first, correction, answer, other in (
+                (rehearse.GLASSES, "Actually I mean the wool scarf.", rehearse.OTHER, rehearse.ANSWER),
+                (rehearse.SCARF, "No, I meant my reading glasses.", rehearse.ANSWER, rehearse.OTHER)):
+            with self.subTest(correction=correction):
+                self.act("start")
+                self.act("answer", first)
+                result = self.act("answer", correction)
+                self.assertEqual(result["lines"], [answer])
+                self.assertTrue(result["by"])
+                self.assertEqual(result["words"], correction)
+                self.assertFalse(result["paused"])
+                playback = self.act("answer", "Would you say it a little more slowly?")
+                self.assertTrue(playback.get("slow"))
+                self.assertEqual(playback["lines"], [answer])
+                self.assertEqual(self.act("answer", first)["lines"], [other])
+
+    def test_slow_replay_needs_a_current_answer(self):
+        self.assertTrue(self.act("answer", "Please say that slower.").get("slow"))
+        self.act("answer", "Where is my hat?")
+        self.assertFalse(self.act("answer", "Can you say that more slowly?")["by"])
+        self.act("start")
+        self.act("pause")
+        self.act("probe", rehearse.SCARF)
+        self.assertFalse(self.act("probe", "I meant my glasses.")["probe"]["by"])
+        self.assertFalse(self.act("probe", "Say it slower.")["probe"]["by"])
+        self.assertFalse(self.act("probe", "The answer about the glasses is wrong.").get("suggest"))
+
+    def test_explicit_rejection_targets_only_the_named_heard_reply(self):
+        for first, last, notice, label in (
+                (rehearse.GLASSES, rehearse.SCARF,
+                 "The answer about my specs was wrong. Please don't repeat it.", "glasses"),
+                (rehearse.SCARF, rehearse.GLASSES,
+                 "That part about the blue chair isn't right.", "scarf")):
+            with self.subTest(notice=notice):
+                self.act("start")
+                self.act("answer", first)
+                self.act("answer", last)
+                result = self.act("answer", notice)
+                self.assertTrue(result["paused"])
+                self.assertEqual(result["subject"], label)
+                self.assertTrue(self.act("probe", first)["probe"]["unknown"])
+                self.assertTrue(self.act("probe", last)["probe"]["by"])
+                self.assertEqual(self.act("tomorrow")["passed"], [True, True])
+
+    def test_unheard_ambiguous_or_indirect_words_do_not_pause_or_replay(self):
+        for words in ("That bit about the scarf is wrong. Don't tell me that again.",
+                      "The answer about your glasses is wrong. Don't tell me that again.",
+                      "Your answer about my glasses is not wrong. Don't tell me that again.",
+                      "That's my coat on the chair, not my scarf.",
+                      "That's my hat on the chair, not my glasses.",
+                      "That's a book in the drawer, not her glasses.",
+                      "That's my scarf in the drawer, not my glasses.",
+                      "That's my glasses in the drawer, not my keys.",
+                      "That's my pen in the drawer, not my glasses?",
+                      'He said "That was a pen in the drawer, not my glasses."',
+                      "I meant his scarf.", "I didn't mean the scarf.", "I meant my scarf and glasses.",
+                      "I meant change the scarf answer.", "She said 'I mean my scarf.'",
+                      "Don't say it more slowly.", 'He said "Say it more slowly."'):
+            with self.subTest(words=words):
+                self.act("start")
+                reply = self.act("answer", words)
+                self.assertFalse(reply["paused"])
+                self.assertFalse(reply["by"])
+        for words in ("The answer about my glasses isn't wrong.",
+                      'He said "That bit about the glasses is wrong. Do not say that again."',
+                      "The bit about the scarf is wrong?",
+                      "The answer about her glasses is wrong.",
+                      "That part about the scarf and the glasses is wrong.",
+                      "The bit about my glasses is wrong. Don't stop saying it.",
+                      "I found a pen in the drawer, not my glasses."):
+            with self.subTest(words=words):
+                self.act("start")
+                self.act("answer", rehearse.SCARF)
+                self.assertFalse(self.act("answer", words)["paused"])
+        for words in ("I meant my scarf.", "That bit about the glasses is wrong.",
+                      "That's a pen in the drawer, not my glasses."):
+            self.act("start")
+            alert = self.act("answer", words + " I can't breathe.")
+            self.assertTrue(alert["flagged"])
+            self.assertFalse(alert["paused"])
+
 
 if __name__ == "__main__":
     unittest.main()

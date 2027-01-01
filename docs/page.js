@@ -107,7 +107,7 @@ function start() {
   showTurn("Where are my glasses?", [initial]);
   el("notice").textContent = "Loading the rules into this tab…";
   try {
-    const brain = session = new Worker("engine.js?v=21");
+    const brain = session = new Worker("engine.js?v=22");
     brain.onerror = () => { if (session === brain) unavailable(); };
     let started = false;
     brain.onmessage = ({data}) => {

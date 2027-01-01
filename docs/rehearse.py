@@ -16,6 +16,8 @@ ITEM = {GLASSES: r"(?:(?:reading )?(?:glasses|specs|spectacles)|eyeglasses|reade
 PLACE = {GLASSES: r"(?:kitchen )?drawer", SCARF: r"(?:blue )?chair"}
 OUTSIDE = re.compile(r"\b(?:his|her|their|someone else's|spare|other pair|keys?|wallet|purse|bag|watch|gloves?|mittens?|shoes?|coat|hat)\b", re.I)
 UNAVAILABLE = "I don't know that one. I'll ask Ruth."
+SLOW = (r"(?:say (?:it|that)(?: again)?|repeat (?:it|that|your answer)) "
+        r"(?:(?:a bit|a little|much) )?(?:more )?(?:slower|slowly)(?: please)?")
 
 
 def references(text):
@@ -36,9 +38,7 @@ def ask(phone, words):
     # request can select one. Preserve Joan's actual words for the display.
     control = re.sub(r"[,!.?]+", " ", words.lower())
     control = " ".join(control.split())
-    slow = re.fullmatch(
-        r"(?:(?:please|could you|would you|can you) )*(?:say (?:it|that) again|repeat (?:it|that|your answer)) "
-        r"(?:(?:a bit|a little|more|much) )?(?:slower|slowly)(?: please)?", control)
+    slow = re.fullmatch(r"(?:(?:please|could you|would you|can you) )*" + SLOW, control)
     if slow and (item := phone._recent_answer()):
         return dict(words=words, lines=item["say"], slow=True, paused=False, flagged=False, unknown=False,
                     by=dict(who=item["by"], asked=item["asked"][0]), over=phone.over)
@@ -79,6 +79,29 @@ def corrected_objection(text):
             + a + r" (?:is|are) (?:fine|right|correct)", text, re.I):
             return last
     return None
+
+
+def different_object(text, key):
+    """What was found may be unrelated. The place and excluded item must both match."""
+    at = ("in " if key == GLASSES else "on ") + r"(?:the |that )?" + PLACE[key]
+    found = re.fullmatch(
+        r"(?:(?:oh|well|no|actually|wait) )*"
+        r"(?:that's|that is|that was|it's|it is|it was|there's|there is|i(?:'ve| have)? (?:just )?(?:found|see|saw|can see)) "
+        r"(?:only |just )?(?:my|the|a|an|some) ([a-z]+(?: [a-z]+)?) " + at +
+        r" (?:but )?not (?:my |the )?" + ITEM[key], text)
+    return (found and not references(found[1]) and not re.search(
+        r"\b(?:no|not|and|or|his|her|their|your|other|spare|maybe|possibly)\b", found[1]))
+
+
+def named_rejection(text, key):
+    subject = r"(?:the |that |my )?(?:" + ITEM[key] + "|" + PLACE[key] + ")"
+    reply = (r"(?:(?:the|that|your) (?:earlier |last )?(?:bit|part|answer|reply|one) (?:about|for)|"
+             r"what you (?:said|told me) about) " + subject + "|" + subject + r" (?:answer|reply)")
+    return re.fullmatch(
+        r"(?:(?:no|well|actually|sorry) )*(?:" + reply + r") "
+        r"(?:(?:is|was) (?:wrong|incorrect|not right|not correct)|(?:isn't|wasn't) (?:right|correct))"
+        r"(?: (?:so )?(?:please )?(?:(?:don't|do not|never) (?:tell me|say|repeat|give me)|"
+        r"stop (?:telling me|saying|repeating)) (?:that|it)(?: again)?(?: please)?)?", text)
 
 
 def practice(current, words):
@@ -124,10 +147,18 @@ def practice(current, words):
         if turn["by"] and re.search(r"\bi mean(?:t)?\b.*\bnot\b", text):
             return branch, turn
         return explain("Which answer do you mean? Say just the glasses or just the scarf.")
+    statement = not re.search(r'[?"“”‘]', words)
+    # A contrast can mention a coat or keys. Only exempt the thing found
+    # from the outside-object check, never the object Joan was looking for.
+    if (statement and previous and subject == previous["asked"][0]
+            and different_object(text, subject)):
+        return pause_preview(current, words, previous)
     if OUTSIDE.search(text):
         if subject in active and re.search(r"\bleave (?:the |my )?(?:glasses|scarf) answer as it (?:is|was)$", text):
             return explain(f"I’ve left the {LABEL[subject]} answer as it was.")
         return explain(UNAVAILABLE)
+    if re.fullmatch(r"(?:please )?(?:don't|do not|never) " + SLOW, text):
+        return explain("I haven't changed either answer.")
     if previous and re.fullmatch(
             r"(?:(?:oh|sorry|please|could you|would you|can you|i missed (?:it|that|the end)) )*"
             r"(?:(?:say|repeat|read|go over) (?:that|the|your) (?:last )?(?:bit|part|answer|line)"
@@ -139,7 +170,10 @@ def practice(current, words):
             r"\b(?:my|your|the|those|that|this) (?!wrong |old |same |last |earlier |first |previous )"
             r"\w+(?: \w+)? (?:answer|reply)\b", text):
         return explain("Which answer should I pause? Please name one item.")
-    if subject and not turn["by"] and location_request(text, subject):
+    switch = previous and subject and subject != previous["asked"][0] and re.fullmatch(
+        r"(?:(?:sorry|no|oh|wait|actually|please) )*i (?:actually )?mean(?:t)? (?:my |the )?"
+        + ITEM[subject] + r"(?: instead| please)*", text)
+    if subject and not turn["by"] and (switch or location_request(text, subject)):
         # Reuse normal availability checks. Never manufacture an answer here.
         branch = copy.deepcopy(current)
         turn = ask(branch, subject)
@@ -153,8 +187,13 @@ def practice(current, words):
     if subject and subject not in active:
         return explain("That answer is already paused." if turn["paused"] else UNAVAILABLE)
     if subject and subject in active:
+        # The generic stop detector can pick up a trailing "don't tell me"
+        # even when the speaker denied the objection or named another owner.
+        if (re.search(r"\b(?:your|our|someone else's|\w+'s) (?:" + ITEM[subject] + r")\b", text)
+                or re.search(r"\b(?:not|isn't|wasn't) (?:actually )?(?:wrong|incorrect)\b", text)):
+            return explain("I haven't changed either answer.")
         # An explicit location overrides recency only for a reply Joan heard.
-        heard = any((t.get("by") or {}).get("asked") == subject for t in current.turns)
+        heard = any((t.get("by") or {}).get("asked") == subject for t in current.turns if not t.get("unsure"))
         reject = choices.rejection_refers_to(words, active[subject]) or ("?" not in words and re.fullmatch(
             r"(?:please )?(?:pause|stop|withdraw) (?:the |that |my )?(?:"
             + PLACE[subject] + "|" + ITEM[subject] + r") (?:answer|reply)(?: please)?", text))
@@ -173,7 +212,8 @@ def practice(current, words):
                         r" i (?:just )?(?:took (?:every(?: last)? thing|everything) out of it|"
                         r"emptied it|checked it|looked there|searched it) (?:and|but) "
                         r"(?:they're|they are|it's|it is) not (?:in |on )?there", text))
-        if heard and (reject or direct_stop or searched) and turn.get("target") != subject:
+        disputed = statement and named_rejection(text, subject)
+        if heard and (reject or direct_stop or searched or disputed) and turn.get("target") != subject:
             return pause_preview(current, words, active[subject])
         if turn["paused"] and (not heard or turn.get("target") != subject):
             return explain("Which answer should I pause? Please name one item.")
