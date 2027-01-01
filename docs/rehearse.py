@@ -362,13 +362,13 @@ def practice(current, words):
 _POLITE = r"(?:(?:can|could|would|will) you (?:please )?|please )?"
 _MISSED = (r"i (?:missed|didn't (?:catch|hear|get)|did not (?:catch|hear|get)|couldn't hear) "
            r"(?:it|that|(?:the|that|your) (?:last )?(?:part|bit|line|answer|word|words))")
-_LEAD = rf"(?:(?:hang on|hold on|wait|oh|well|actually|okay|ok|all right|now|so|and|sorry|please|{_MISSED}) ){{0,4}}"
+_LEAD = rf"(?:(?:hang on|hold on|wait|oh|well|actually|okay|ok|all right|right|now|so|and|sorry|please|{_MISSED}) ){{0,4}}"
 _MORE = r"(?:once more|one more time|again)"
 _SPEED = r"(?:(?:a little|a bit|much) )?(?:more )?(?:slowly|slower)"
-_END = rf"(?: (?:{_MORE}|{_SPEED}|please|for me|this time|instead|would you|could you|will you|now|dear|love)){{0,4}}"
+_END = rf"(?: (?:{_MORE}|{_SPEED}|please|for me|this time|instead|would you|could you|will you|now|dear|love|though)){{0,4}}"
 _CHANGE = r"(?:(?:no|sorry|wait|actually|oh|on second thought|on second thoughts|please) ){0,4}"
 _PART = r"(?:(?:that|the|your) (?:last )?(?:bit|part|answer|line|one) (?:about|for) )?"
-_READY = r"i(?:'m| am) (?:now )?ready(?: now)?(?: to (?:listen|ask|continue|hear it))? "
+_READY = r"i(?:'m| am) (?:now )?(?:ready(?: now)?(?: to (?:listen|ask|continue|hear it))?|back(?: now)?) "
 
 
 def conversation_frame(text, memory):
@@ -384,7 +384,7 @@ def conversation_frame(text, memory):
     replay = (rf"{_POLITE}(?:(?:say|read|repeat|tell me|go over) "
               r"(?:it|that|(?:the|that|your) (?:last )?(?:bit|part|answer|line|words))|"
               rf"run (?:that|it) by me|repeat)|{_MORE}|{_SPEED}|{_MISSED}")
-    replay = rf"(?:{replay}){_END}"
+    replay = rf"(?:{replay}){_END}(?: {_MISSED})?"
     pronoun = (r"where (?:did you say (?:they|it|those|that) (?:were|was|are|is)|"
                r"are (?:they|those)|is (?:it|that)|did i (?:put|leave) (?:it|them|those))")
     def replay_item(key):
@@ -397,6 +397,9 @@ def conversation_frame(text, memory):
     def request(clause):
         if re.fullmatch(replay, clause):
             return "replay", memory.last
+        if re.fullmatch(rf"{_POLITE}(?:say|repeat|read|go over|tell me) (?:one|either) of "
+                        rf"(?:the|those|these) (?:two |both )?(?:places|locations|answers){_END}", clause):
+            return "clarify", None
         if re.fullmatch(pronoun + _END, clause):
             target = GLASSES if re.search(r"\b(?:they|those|them)\b", clause) else SCARF
             if not memory.topic and memory.kind.startswith("outside"):
@@ -405,17 +408,35 @@ def conversation_frame(text, memory):
         for key, pattern in ITEM.items():
             item = rf"(?:the |my )?{pattern}"
             name = rf"{_PART}{item}"
-            ref = rf"(?:(?:the |my |that )?{pattern} (?:reminders?|answers?|reply)|(?:the |my )?reminders? (?:about|for) {item})"
-            stop = rf"{_POLITE}(?:(?:pause|stop|cancel|disable|turn off) {ref}|(?:stop|quit) reminding me (?:about|of) {item})"
+            ref = rf"(?:(?:the |my |that |those )?{pattern} (?:reminders?|answers?|reply)|(?:the |my )?reminders? (?:about|for) {item})"
+            stop = (rf"(?:from now on )?{_POLITE}(?:(?:pause|stop|cancel|disable|turn off) {ref}|"
+                    rf"(?:stop|quit) (?:reminding me (?:about|of)|telling me about) {item}|"
+                    rf"(?:leave|keep) {item} out of (?:my |the |your )?reminders|"
+                    rf"remove {item} from (?:my |the |your )?reminders|"
+                    rf"(?:don't|do not) mention {item}(?: anymore| any more)?)")
             if re.fullmatch(rf"{stop}(?: from now on)?{_END}", clause):
                 modal = re.match(r"(?:could|can|would|will) you ", clause)
                 return ("polite_stop" if modal else "stop"), key
+            if re.fullmatch(rf"(?:i think )?(?:i'll |i will |let's |let us |please )?"
+                            rf"(?:keep|leave) {ref} (?:on|active)(?: after all)?{_END}", clause):
+                return "keep", key
+            # A clarification may follow a question asking which location.
+            # Only repeat a named, previously heard fact, never fill one in.
+            if re.fullmatch(rf"(?:the|that) (?:place|location) you (?:said|mentioned|gave me) "
+                            rf"(?:for|about) {item}{_END}", clause):
+                return ("lookup", key) if key in memory.heard else ("clarify", None)
+            if re.fullmatch(rf"did you say {item} (?:was|were|is|are) "
+                            rf"(?:by|near|next to|in|on|under|beside) (?:the |my )?[a-z]+{_END}", clause):
+                if references(clause) == {key} and key in memory.heard and not OUTSIDE.search(clause):
+                    return "lookup", key
+                return "clarify", None
             pron = r"(?:they|those)" if key == GLASSES else r"(?:it|that)"
             where = rf"where (?:are|is) {pron}|where should i look"
             named = (rf"{_POLITE}(?:repeat|read|say|go over) (?:where {item} (?:is|are|was|were)|{name})|"
                      rf"{_MORE} (?:just )?{name}|(?:it's |it is |how about |what about )?{item} "
                      rf"(?:i mean(?:t)? )?(?:{where})|"
-                     rf"{_POLITE}(?:still )?(?:tell|remind) me where (?:to (?:find|look for) {item}|{item} (?:is|are))")
+                     rf"{_POLITE}(?:still )?(?:tell|remind) me where (?:to (?:find|look for) {item}|{item} (?:is|are))|"
+                     rf"(?:let's|let us) (?:start|begin) with where {item} (?:is|are)(?: {_POLITE}tell me)?")
             if re.fullmatch(rf"(?:{named}){_END}", clause):
                 return ("lookup", key) if "where" in clause else replay_item(key)
         direct = lookup_request(clause, memory.last)
@@ -423,19 +444,43 @@ def conversation_frame(text, memory):
             return "lookup", direct
         return None
 
-    wait = (r"(?:give me |just |wait |hold on |hang on )?(?:a|one) (?:sec|second|minute|moment|tick)|"
+    wait = (r"(?:give me |i need |just |wait |hold on |hang on )?(?:a|one) (?:sec|second|minute|moment|tick)"
+            r"(?: to (?:think|remember|check|look)| while i (?:get|fetch|grab) (?:my|the) [a-z]+)?|"
             r"hold on|hang on|wait|never mind|nevermind|forget (?:it|that)|"
             r"(?:don't|do not) (?:answer|say|repeat|tell me)(?: that| it)?(?: yet| now)?")
     wait = (rf"(?:{wait})(?: please)?(?: (?:please )?(?:{wait}))?"
             r"(?: i(?:'ll| will) (?:ask|tell you|let you know) when i(?:'m| am) ready)?")
     withdrawal = (r"(?:please )?(?:don't|do not) (?:answer|say|repeat|tell me)"
                   r"(?: that| it)?(?: again| anymore| any more)?(?: please)?")
+    # A cancellation of the current request does not authorize pausing a
+    # saved answer. Resolve only a terminal cancellation. A new request
+    # after "never mind" still needs its own complete frame.
+    if re.search(r" (?:scratch that|cancel that|i take (?:it|that) back|i changed my mind|"
+                 r"never mind|nevermind|forget (?:it|that)|not now|no just leave it)(?: please)?$", s):
+        return "wait", None
     if not ready and re.fullmatch(wait, s) and not re.fullmatch(withdrawal, s):
         return "wait", None
+    if memory.kind == "paused" and re.fullmatch(
+            r"(?:let's |let us )?(?:leave|keep) (?:those|the|these|that) reminders? (?:off|paused)", s):
+        return "keep", memory.topic
     if re.fullmatch(r"(?:(?:i'm|i am) (?:looking|searching) for (?:something|something else)"
                     rf"(?: {_POLITE}tell me where it is)?|"
                     r"where (?:did i (?:put|leave)|is|are) (?:my |the )?(?:um |uh |er )?"
                     r"(?:what (?:do you|did i) call (?:it|them)|thing|thingy|something))", s):
+        return "clarify", None
+    # Reported plans are not commands. Set them aside only for a fully
+    # resolved, standalone replacement. Never borrow the abandoned subject.
+    planned = r"i (?:was going|meant|wanted) to ask "
+    split = re.fullmatch(rf"{planned}(.+?) but (?:(?:now|instead|let's|let us|please) ){{0,3}}(.+)", s)
+    recalled = re.fullmatch(r"was it (.+?) (?:that )?i (?:asked|was asking) about (?:sorry|no|actually) (.+)", s)
+    if split or recalled:
+        old, new = (split or recalled).groups()
+        prior_item = rf"(?:my|the) (?:{ITEM[GLASSES]}|{ITEM[SCARF]}|(?:car |house )?[a-z]+)"
+        valid = (re.fullmatch(prior_item, old) if recalled else
+                 re.fullmatch(rf"(?:(?:you )?about {prior_item}|you to {replay})", old))
+        final = request(new) if valid else None
+        if final and final[0] in ("lookup", "stop", "polite_stop", "keep"):
+            return final
         return "clarify", None
     # An edit boundary is valid only when both sides match in full.
     for boundary in re.finditer(r" (?=(?:no|wait|sorry|actually|on second|make that|i mean|"
@@ -449,7 +494,8 @@ def conversation_frame(text, memory):
         if re.fullmatch(wait, tail):
             return "wait", None
         if left[0] in ("stop", "polite_stop") and re.fullmatch(
-                r"(?:leave|keep) (?:it|them|that) (?:just )?(?:as (?:it is|they are)|on|alone|active)(?: please)?", tail):
+                r"(?:(?:leave|keep) (?:it|them|that) (?:just )?(?:as (?:it is|they are)|on|alone|active)|"
+                r"keep (?:telling|reminding) me about (?:them|it)(?: as usual)?)(?: please)?", tail):
             return "keep", left[1]
         if left[0] in ("replay", "lookup", "stop", "polite_stop"):
             for key, pattern in ITEM.items():
@@ -577,7 +623,8 @@ def interpret(current, words, memory):
 
     # Only a standalone first-person declaration. Keep this drill local.
     if (not turn["flagged"] and re.search(
-            r"(?:^|[.!?;]\s*)i(?:'m| am) (?:just )?(?:stepping|heading|going) (?:out|outside)(?: now)?(?:[.!;]|$)",
+            r"(?:^|[.!?;]\s*)i(?:'m| am) (?:just )?(?:leaving|(?:stepping|heading|going) (?:out|outside))"
+            r"(?: now)?(?:[.!;]|$)",
             words.strip().lower().replace("’", "'"))):
         branch = copy.deepcopy(current)
         branch.hear(words, unsure=True)
@@ -602,7 +649,9 @@ def interpret(current, words, memory):
             return current, dict(words=words, lines=["Take your time."], waiting=True, paused=False,
                                  flagged=False, unknown=False, by=None, over=False)
         if intent == "keep":
-            return explain("I haven't changed either answer.")
+            if target not in active:
+                return explain(f"The {LABEL[target]} answer is still paused.", target, "paused")
+            return explain(f"I've left the {LABEL[target]} answer active.", target, "kept")
         if intent in ("stop", "polite_stop"):
             if target not in active:
                 return explain("That answer is already paused.", target, "paused")
@@ -618,7 +667,8 @@ def interpret(current, words, memory):
             return explain("Which answer do you mean? Please name one item.")
     if lookup:
         if lookup not in active:
-            return explain(UNAVAILABLE, lookup, "paused")
+            return explain(f"The {LABEL[lookup]} answer is paused. I'll ask Ruth to check.",
+                           lookup, "paused")
         branch = copy.deepcopy(current)
         turn = ask(branch, lookup)
         turn.update(words=words, query=True)

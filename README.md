@@ -8,6 +8,20 @@
 
 Joan can ask the same question a dozen times at night. Her daughter Ruth is asleep. The bedside agent can patiently repeat a family answer. That becomes a problem when the answer is wrong.
 
+## Which words counted?
+
+[Step through the Claude calls](https://thomas992001.github.io/Say-It-Back-Hackmas/decision.html). Joan changes her mind in the middle of a sentence. A previous version accepted a real quote even if Joan had already taken it back. Try the first example. The new listener quotes the end about the keys and withholds the scarf location. The second example follows a pause across a simulated night.
+
+Both examples are recorded in a local browser with fictional English text, a direct Claude connection and automated button clicks. The public player sends no text to a model. The private Sprite measurements below come from an earlier build.
+
+### Try the live text listener locally
+
+With Python 3.12, install the dependencies in `requirements.txt` and configure your own local Anthropic account as described below. Run `python -B -m showcase.live --fictional` from the repository root. Open the printed loopback URL on that computer. This optional listener uses paid API calls with a local estimate of US$0.01 per launch at the tested rates. It exits after ten minutes. Use invented text only. Recent turns and state go to Anthropic. No browser key, microphone, diary or real phone call is involved.
+
+Claude chooses the final request and object. A literal quote must reach the end of that turn. A potential location disclosure also gets a second reading of the original message without the first answer. Disagreement withholds the location. After the fixed opening, choose **Show glasses answer** or **Show scarf answer** to receive a location, then press Play to hear it. A new request invalidates the previous choice. Only a separate confirmation can restore a paused answer. Both readings can still be wrong. Check the item before selecting it. The program never treats a quotation as authorization.
+
+Use `python -B tools/check_decision.py` for offline tests. The trial uses two fixed, fictional items. A new night is simulated in memory. The direct listener does not run on the public static site.
+
 ## Try to break it
 
 1. Open the [rehearsal](https://thomas992001.github.io/Say-It-Back-Hackmas/). The phone says Joan’s glasses are in the kitchen drawer. Interrupt it in your own words. The microphone is optional.

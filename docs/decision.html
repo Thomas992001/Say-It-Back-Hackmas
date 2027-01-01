@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#22162f">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; media-src 'self'; style-src 'self'">
+<title>Say It Back · Joan gets the last word</title>
+<link rel="icon" href="moon.svg">
+<link rel="stylesheet" href="decision.css">
+<script defer src="decision.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="moon.svg" width="36" height="36" alt="">Say It Back</a>
+  <span id="mode">Claude replay</span>
+</header>
+<main>
+  <section id="story">
+    <h1>Joan gets the <em>last word.</em></h1>
+    <p id="intro">Follow a recorded text conversation with Claude. Watch which words the phone uses when Joan changes her mind.</p>
+    <div id="choose" hidden>
+      <label for="scene">Choose a conversation</label>
+      <select id="scene"></select>
+    </div>
+  </section>
+  <section id="phone" aria-label="Joan’s phone" data-stage="loading">
+    <div id="bar"><strong>Joan’s phone</strong><span id="turn"></span><button type="button" id="end" hidden>End &amp; clear</button></div>
+    <div id="panel">
+      <noscript>Enable JavaScript to view the conversation.</noscript>
+      <div id="consent" hidden>
+        <h2>Try a fictional call.</h2>
+        <p>Joan has just heard where her glasses are. Ask about her scarf, change your mind or ask to stop one answer.</p>
+        <p>Use invented English text only. Each message and recent conversation go to Anthropic. This computer’s Claude account pays for requests. No microphone or dialing.</p>
+        <button type="button" id="start" class="primary">Start with Claude →</button>
+      </div>
+      <div id="conversation" hidden>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="tag" id="speaker">Joan</div>
+          <p id="said" dir="auto"></p>
+          <p id="decision"></p>
+          <div id="answer">
+            <div class="tag">Phone reply</div>
+            <p id="reply" dir="auto"></p>
+            <div class="row" id="audio" hidden>
+              <button id="play" type="button">▶ Hear reply</button>
+              <button id="slow" type="button">Play slower</button>
+              <button id="stop" type="button" hidden>Stop audio</button>
+            </div>
+          </div>
+          <div id="states">
+            <div>Glasses <strong id="glasses"></strong></div>
+            <div>Scarf <strong id="scarf"></strong></div>
+          </div>
+        </div>
+        <div id="steps" class="row" hidden>
+          <button type="button" id="restart">Start over</button>
+          <button type="button" class="primary" id="next">Next turn →</button>
+        </div>
+        <form id="ask" hidden autocomplete="off">
+          <button type="button" id="reveal" class="primary" hidden></button>
+          <button type="button" id="confirm" hidden></button>
+          <label for="words">Speak for Joan · Fictional text only</label>
+          <div class="row">
+            <input id="words" type="text" required maxlength="140" placeholder="Type a question or correction" spellcheck="false" enterkeyhint="send">
+            <button type="submit" class="primary" id="send">Send</button>
+          </div>
+          <button type="button" id="night">Try the next night →</button>
+        </form>
+      </div>
+      <p id="status" role="status"></p>
+    </div>
+  </section>
+  <aside>
+    <p><span class="sample">Highlighted words</span> show the part of Joan’s message that Claude used. The phone checks whether the saved answer is still allowed.</p>
+    <p id="origin">Recorded on a local computer with fictional text. Playback makes no live AI requests. The voice clips are synthetic.</p>
+  </aside>
+</main>
+<footer><a href="./">← Back to Say It Back</a></footer>
+</body>
+</html>

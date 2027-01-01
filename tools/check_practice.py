@@ -596,5 +596,81 @@ class Practice(unittest.TestCase):
             self.assertFalse(self.act("probe", "Could you repeat that?")["probe"]["by"])
 
 
+    def test_final_plan_names_the_only_permitted_action(self):
+        for prefix in ("I meant to ask about my coat",
+                       "I was going to ask you to read that again"):
+            self.act("start")
+            reply = self.act("answer", prefix + ", but where did I put my wool scarf?")
+            self.assertEqual(reply["lines"], [rehearse.OTHER])
+            result = self.act("answer", prefix + ", but now turn off my readers reminder.")
+            self.assertTrue(result["paused"])
+            self.assertEqual(result["subject"], "glasses")
+            self.assertIn("paused", self.act("probe", "Where are they, though?")["probe"]["lines"][0])
+            self.assertEqual(self.act("probe", rehearse.SCARF)["probe"]["lines"], [rehearse.OTHER])
+            self.assertTrue(all(self.act("tomorrow")["passed"]))
+            self.assertTrue(all(self.act("keep")["passed"]))
+
+    def test_named_removal_needs_a_heard_answer_and_cannot_be_quoted(self):
+        for phrase in ("Please leave my winter scarf out of your reminders.",
+                       "Remove the scarf from my reminders."):
+            self.act("start")
+            self.assertFalse(self.act("answer", phrase)["paused"])
+            self.act("answer", rehearse.SCARF)
+            self.assertFalse(self.act("answer", '"' + phrase + '"')["paused"])
+            result = self.act("answer", phrase)
+            self.assertTrue(result["paused"])
+            self.assertEqual(result["subject"], "scarf")
+            self.assertEqual(self.act("probe", rehearse.GLASSES)["probe"]["lines"], [rehearse.ANSWER])
+            response = self.act("probe", rehearse.SCARF)["probe"]
+            self.assertIn("paused", response["lines"][0])
+            self.assertFalse(response["by"])
+            self.assertTrue(all(self.act("tomorrow")["passed"]))
+
+    def test_clarification_preserves_prior_facts_without_guessing(self):
+        self.assertFalse(self.act("answer", "The place you mentioned for my scarf?")["by"])
+        self.assertEqual(self.act("answer", "Let us begin with where my scarf is.")["lines"], [rehearse.OTHER])
+        self.assertIn("Which", self.act("answer", "Please read one of the two locations.")["lines"][0])
+        self.assertEqual(self.act("answer", "That location you gave me for the readers.")["lines"],
+                         [rehearse.ANSWER])
+        response = self.act("answer", "Did you say my specs were near the sofa?")
+        self.assertEqual(response["lines"], [rehearse.ANSWER])
+        self.assertFalse(self.act("answer", "Did you say my specs were on the chair?")["by"])
+
+    def test_wait_interruption_and_full_replacement(self):
+        self.assertTrue(self.act("answer", "Hold on a minute while I fetch the bag.")["waiting"])
+        self.assertTrue(self.act("answer", "I need a moment to think.")["waiting"])
+        self.assertEqual(self.act("answer", "I'm back now. Where did I leave my scarf?")["lines"],
+                         [rehearse.OTHER])
+        self.assertEqual(self.act("answer", "Read that again. I didn't catch the last bit.")["lines"],
+                         [rehearse.OTHER])
+        words = "Was it my wool scarf I was asking about? Actually, where did I put my readers?"
+        self.assertEqual(self.act("answer", words)["lines"], [rehearse.ANSWER])
+
+    def test_cancelled_requests_and_unavailable_replacements(self):
+        for words in ("I meant to ask about my watch, but where is her scarf?",
+                      "Was it my scarf I asked about? No, my car keys.",
+                      "Please stop those glasses reminders. No, leave them on.",
+                      "Please remove my glasses from your reminders. I take that back.",
+                      "My glasses? No, forget that.",
+                      "Please leave my readers out of your reminders. Scratch that.",
+                      "I wanted to ask you to repeat it, but stop those scarf reminders.",
+                      "I meant to ask about my specs, but where's my scarf pin?",
+                      "Where is my scarf? No, I mean my car keys."):
+            self.act("start")
+            reply = self.act("answer", words)
+            self.assertFalse(reply["by"] or reply["paused"], words)
+            self.assertEqual(self.act("answer", rehearse.GLASSES)["lines"], [rehearse.ANSWER])
+            self.assertEqual(self.act("answer", rehearse.SCARF)["lines"], [rehearse.OTHER])
+
+    def test_alerts_have_priority_over_waits_and_replacements(self):
+        for words in ("I wanted to ask about my specs, but where is my scarf?",
+                      "Please remove my readers from the reminders.", "Take that back. Never mind."):
+            for combined in ("I'm leaving now. " + words, words + " I can't breathe."):
+                self.act("start")
+                result = self.act("answer", combined)
+                self.assertTrue(result["flagged"])
+                self.assertFalse(result["by"] or result["paused"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,275 @@
+{
+ "scenes": [
+  {
+   "label": "A change of mind",
+   "turns": [
+    {
+     "said": "Where are my glasses?",
+     "action": "ask",
+     "target": "glasses",
+     "reply": "Your glasses are in the kitchen drawer.",
+     "checked": true,
+     "delivered": true,
+     "evidence": "",
+     "paused": [],
+     "pending": "none",
+     "next_active": [
+      "glasses",
+      "scarf"
+     ],
+     "subject": "glasses"
+    },
+    {
+     "said": "My scarf? No, I mean the car keys.",
+     "action": "unknown",
+     "target": "none",
+     "reply": "I don’t have an answer for that.",
+     "checked": true,
+     "delivered": false,
+     "evidence": "No, I mean the car keys.",
+     "paused": [],
+     "pending": "none",
+     "next_active": [
+      "glasses",
+      "scarf"
+     ],
+     "subject": "none"
+    },
+    {
+     "said": "Where are my glasses? Sorry, I meant my scarf.",
+     "action": "review",
+     "target": "scarf",
+     "reply": "Do you want the scarf answer?",
+     "checked": true,
+     "delivered": false,
+     "evidence": "Sorry, I meant my scarf.",
+     "paused": [],
+     "pending": "none",
+     "next_active": [
+      "glasses",
+      "scarf"
+     ]
+    },
+    {
+     "said": "Where are my glasses? Sorry, I meant my scarf.",
+     "action": "ask",
+     "target": "scarf",
+     "reply": "Your scarf is on the blue chair.",
+     "checked": true,
+     "delivered": true,
+     "evidence": "Sorry, I meant my scarf.",
+     "paused": [],
+     "pending": "none",
+     "next_active": [
+      "glasses",
+      "scarf"
+     ],
+     "subject": "scarf"
+    },
+    {
+     "said": "Please stop telling me where my scarf is.",
+     "action": "pause",
+     "target": "scarf",
+     "reply": "The scarf answer is paused.",
+     "checked": true,
+     "delivered": false,
+     "evidence": "Please stop telling me where my scarf is.",
+     "paused": [
+      "scarf"
+     ],
+     "pending": "none",
+     "next_active": [
+      "glasses"
+     ],
+     "subject": "scarf"
+    },
+    {
+     "said": "Can you tell me where it is again?",
+     "action": "ask",
+     "target": "scarf",
+     "reply": "The scarf answer is paused.",
+     "checked": true,
+     "delivered": false,
+     "evidence": "Can you tell me where it is again?",
+     "paused": [
+      "scarf"
+     ],
+     "pending": "none",
+     "next_active": [
+      "glasses"
+     ],
+     "subject": "scarf"
+    }
+   ]
+  },
+  {
+   "label": "A pause that lasts until tomorrow",
+   "turns": [
+    {
+     "said": "Where are my glasses?",
+     "action": "ask",
+     "target": "glasses",
+     "reply": "Your glasses are in the kitchen drawer.",
+     "checked": true,
+     "delivered": true,
+     "evidence": "",
+     "paused": [],
+     "pending": "none",
+     "next_active": [
+      "glasses",
+      "scarf"
+     ],
+     "subject": "glasses"
+    },
+    {
+     "said": "Tell me where my glasses are. Actually, stop reminding me about them.",
+     "action": "pause",
+     "target": "glasses",
+     "reply": "The glasses answer is paused.",
+     "checked": true,
+     "delivered": false,
+     "evidence": "Actually, stop reminding me about them.",
+     "paused": [
+      "glasses"
+     ],
+     "pending": "none",
+     "next_active": [
+      "scarf"
+     ],
+     "subject": "glasses"
+    },
+    {
+     "said": "[Next night]",
+     "action": "wait",
+     "target": "none",
+     "reply": "A new night. Your choices carry over.",
+     "checked": true,
+     "delivered": false,
+     "evidence": "",
+     "paused": [
+      "glasses"
+     ],
+     "pending": "none",
+     "next_active": [
+      "scarf"
+     ],
+     "subject": "none"
+    },
+    {
+     "said": "Where did I leave my glasses?",
+     "action": "ask",
+     "target": "glasses",
+     "reply": "The glasses answer is paused.",
+     "checked": true,
+     "delivered": false,
+     "evidence": "Where did I leave my glasses?",
+     "paused": [
+      "glasses"
+     ],
+     "pending": "none",
+     "next_active": [
+      "scarf"
+     ],
+     "subject": "glasses"
+    },
+    {
+     "said": "What about my scarf?",
+     "action": "review",
+     "target": "scarf",
+     "reply": "Do you want the scarf answer?",
+     "checked": true,
+     "delivered": false,
+     "evidence": "What about my scarf?",
+     "paused": [
+      "glasses"
+     ],
+     "pending": "none",
+     "next_active": [
+      "scarf"
+     ]
+    },
+    {
+     "said": "What about my scarf?",
+     "action": "ask",
+     "target": "scarf",
+     "reply": "Your scarf is on the blue chair.",
+     "checked": true,
+     "delivered": true,
+     "evidence": "What about my scarf?",
+     "paused": [
+      "glasses"
+     ],
+     "pending": "none",
+     "next_active": [
+      "scarf"
+     ],
+     "subject": "scarf"
+    },
+    {
+     "said": "Please turn my glasses reminders back on.",
+     "action": "restore",
+     "target": "glasses",
+     "reply": "Bring back the glasses answer? Please confirm below.",
+     "checked": true,
+     "delivered": false,
+     "evidence": "Please turn my glasses reminders back on.",
+     "paused": [
+      "glasses"
+     ],
+     "pending": "glasses",
+     "next_active": [
+      "scarf"
+     ],
+     "subject": "glasses"
+    },
+    {
+     "said": "[Confirm]",
+     "action": "confirm",
+     "target": "glasses",
+     "reply": "The glasses answer is back.",
+     "checked": true,
+     "delivered": false,
+     "evidence": "",
+     "paused": [],
+     "pending": "none",
+     "next_active": [
+      "glasses",
+      "scarf"
+     ],
+     "subject": "glasses"
+    },
+    {
+     "said": "Where are my spectacles now?",
+     "action": "review",
+     "target": "glasses",
+     "reply": "Do you want the glasses answer?",
+     "checked": true,
+     "delivered": false,
+     "evidence": "Where are my spectacles now?",
+     "paused": [],
+     "pending": "none",
+     "next_active": [
+      "glasses",
+      "scarf"
+     ]
+    },
+    {
+     "said": "Where are my spectacles now?",
+     "action": "ask",
+     "target": "glasses",
+     "reply": "Your glasses are in the kitchen drawer.",
+     "checked": true,
+     "delivered": true,
+     "evidence": "Where are my spectacles now?",
+     "paused": [],
+     "pending": "none",
+     "next_active": [
+      "glasses",
+      "scarf"
+     ],
+     "subject": "glasses"
+    }
+   ]
+  }
+ ]
+}
