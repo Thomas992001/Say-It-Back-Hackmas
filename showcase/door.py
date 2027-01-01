@@ -3,6 +3,13 @@ import secrets
 from .decision import ITEMS, Session, verdict
 
 
+def needs_check(session, choice):
+    """Independently verify every restoration and every possible disclosure."""
+    return any(choice == "restore_" + t or
+               (choice == "ask_" + t and t not in session.disabled)
+               for t in ITEMS)
+
+
 class Call:
     def __init__(self):
         self.s = Session()
@@ -22,11 +29,9 @@ class Call:
         if ticket is None or ticket is not self.s.turn:
             return self.s.hold()
         action = first.get("choice") if isinstance(first, dict) else None
-        # No second call for a non-disclosing action. Asking about a paused
-        # item cannot re-enable it. A restoration always needs a new click.
-        if second is None and action not in [
-            "ask_" + item for item in ITEMS if item not in self.s.disabled
-        ]:
+        # A lookup of a paused item simply reports the pause. A request to
+        # change that setting needs two readings and a separate button.
+        if second is None and not needs_check(self.s, action):
             vote = {"choice": action}
             supported = verdict(ticket.text, first, vote)
             if supported and ticket.editions == self.s.editions():
@@ -67,7 +72,8 @@ class Call:
             first = read(self.s, ticket.text, "primary")
             second = None
             choice = first.get("choice") if isinstance(first, dict) else None
-            if choice in ("ask_glasses", "ask_scarf") and choice[4:] not in self.s.disabled:
+            if (needs_check(self.s, choice)
+                    and verdict(ticket.text, first, {"choice": choice})):
                 second = read(self.s, ticket.text, "check")
             return self.propose(ticket, first, second), first, second
         if op not in ("confirm", "reveal", "night"):

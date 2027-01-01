@@ -2,17 +2,27 @@
 
 **Her family can save an answer. Joan can stop it.**
 
-[Take Joan’s place](https://thomas992001.github.io/Say-It-Back-Hackmas/) · [Watch the 23-second call](https://thomas992001.github.io/Say-It-Back-Hackmas/#film) · [Inspect the Sprite test](https://thomas992001.github.io/Say-It-Back-Hackmas/#test)
+[Try live Claude on Fly](https://joan--say-it-back--default--thomas-koh.sprites.app/) · [Practice and evidence](https://thomas992001.github.io/Say-It-Back-Hackmas/) · [Watch the 23-second call](https://thomas992001.github.io/Say-It-Back-Hackmas/#film) · [Inspect the Sprite test](https://thomas992001.github.io/Say-It-Back-Hackmas/#test)
 
 [![In a bedroom at 3:10 a.m., Joan checks an empty drawer next to her phone.](docs/cover.png)](https://thomas992001.github.io/Say-It-Back-Hackmas/)
 
 Joan can ask the same question a dozen times at night. Her daughter Ruth is asleep. The bedside agent can patiently repeat a family answer. That becomes a problem when the answer is wrong.
 
+## Give Joan the last word
+
+[Start a live call](https://joan--say-it-back--default--thomas-koh.sprites.app/) and use your own **fictional English text**. Tell the phone the drawer is empty. Ask for the scarf instead, change your mind mid-sentence, then try the glasses again the next night. Can you stop just one answer? A highlighted quote shows which part of your last message counted. After the fixed opening, choose a named item to see a location. Restoring a paused answer takes a separate confirmation.
+
+This is a limited public trial. Each call has two saved subjects, up to 12 questions and eight minutes. The next night is simulated. The app can misunderstand a correction or ask you to clarify. If the shared allowance runs out, [replay two calls](https://thomas992001.github.io/Say-It-Back-Hackmas/decision.html).
+
+Only enter made-up details. Once you agree, Fly.io and Anthropic process your text and recent turns. No microphone, account, contact list or dialing. Voice clips are synthetic. The [public service](showcase/public.py) runs separately from the private phone on the same Sprite, with no routes to its diary or management tools. The connector supplies the model credential outside the app. Call state lives in memory. The [usage ledger](showcase/allowance.py) stores aggregate charges and outstanding reservations. Provider processing and retention policies still apply.
+
+Offline checks for the hosted listener are in `python -B tools/check_reader.py` and `python -B tools/check_public.py`.
+
 ## Which words counted?
 
 [Step through the Claude calls](https://thomas992001.github.io/Say-It-Back-Hackmas/decision.html). Joan changes her mind in the middle of a sentence. A previous version accepted a real quote even if Joan had already taken it back. Try the first example. The new listener quotes the end about the keys and withholds the scarf location. The second example follows a pause across a simulated night.
 
-Both examples are recorded in a local browser with fictional English text, a direct Claude connection and automated button clicks. The public player sends no text to a model. The private Sprite measurements below come from an earlier build.
+Both examples are recorded in a local browser with fictional English text, a direct Claude connection and automated button clicks. The GitHub Pages replay sends no text to a model. The private Sprite measurements below come from an earlier build.
 
 ### Try the live text listener locally
 
@@ -22,9 +32,9 @@ Claude chooses the final request and object. A literal quote must reach the end 
 
 Use `python -B tools/check_decision.py` for offline tests. The trial uses two fixed, fictional items. A new night is simulated in memory. The direct listener does not run on the public static site.
 
-## Try to break it
+## Try the browser practice call
 
-1. Open the [rehearsal](https://thomas992001.github.io/Say-It-Back-Hackmas/). The phone says Joan’s glasses are in the kitchen drawer. Interrupt it in your own words. The microphone is optional.
+1. Open the [home page](https://thomas992001.github.io/Say-It-Back-Hackmas/) and select **Practice with browser rules**. The phone says Joan’s glasses are in the kitchen drawer. Interrupt it in your own words. The microphone is optional.
 2. The phone tries *spectacles* and *scarf*. A successful objection blocks the first answer and leaves the second alone. Review the preview, undo it if needed, then choose **Yes, ask tomorrow** to run both checks on a fresh call. **Ask your own** accepts unscripted follow-ups on either night. You can challenge another answer there without changing the comparison behind it.
 3. End the call and start over. Ask “Where is my scarf?”, choose **Say more**, then say “There’s nothing on the chair.” The phone should leave the glasses answer active. An unrecognised objection is a miss. The interface shows both checks before claiming success.
 
@@ -34,6 +44,7 @@ Use `python -B tools/check_decision.py` for offline tests. The trial uses two fi
 
 | Experience | Listener | What it demonstrates |
 |---|---|---|
+| [Live text call](https://joan--say-it-back--default--thomas-koh.sprites.app/) | Claude through the Anthropic Sprites connector | Ask new questions, change your mind, confirm an item and try a simulated next night in the same call. |
 | [Two cold starts on one private Sprite](docs/sprite-pair.json) | **Claude via the Anthropic Sprites connector** | Two fictional text calls differed by one turn. Each recovered its own three turns. The same question got the drawer answer in one call and an admission of uncertainty in the other. Both kept the scarf answer. |
 | [Local process comparison](docs/timelines.json) | Claude via direct API, text only | We repeated the two decisions across separate local processes. Local word rules also passed both fixed scripts. |
 | [Earlier Sprite run one](docs/field1.json) and [run two](docs/field2.json) | Claude via the same connector | Both used a single objection, then asked a reworded question after restoring two turns. |
@@ -41,7 +52,7 @@ Use `python -B tools/check_decision.py` for offline tests. The trial uses two fi
 | [Earlier local recording](docs/phone.mp4) | Deepgram speech and Claude, direct API calls | A synthetic microphone clip, real recognition and the two actual replies. Captions are built in. |
 | [Full app](web/index.html) | Rules by default, optional configured services | A whole night, an evening plan change, a morning review, three-night previews and withdrawal. |
 
-The Sprite stores a text diary and tracks the exact edition of each paused answer in the same family rehearsal. The [listener](sayitback/model.py) interprets intent and links follow-ups to earlier topics. The [call](sayitback/call.py) chooses what Joan actually hears from the plan and approved replies. The [diary](sayitback/diary.py) can rebuild a call from the recorded events. A withdrawn answer is excluded from future choices. Its history is retained.
+The earlier private Sprite build stores a text diary and tracks the exact edition of each paused answer in the same family rehearsal. The [listener](sayitback/model.py) interprets intent and links follow-ups to earlier topics. The [call](sayitback/call.py) chooses what Joan actually hears from the plan and approved replies. The [diary](sayitback/diary.py) can rebuild a call from the recorded events. A withdrawn answer is excluded from future choices. Its history is retained.
 
 ### One decision changed the next answer
 
@@ -66,7 +77,7 @@ python -B -m sayitback.demo
 
 Open [localhost on port 8799](http://127.0.0.1:8799/). The demo ignores configured keys, disables the disk diary and uses 40 prerecorded fictional lines from Deepgram Florence. Other lines use a local English device voice when available or remain on screen. Try **Tell the phone it’s wrong**, **Try three nights** or **Play a whole night**. The phone does not make real calls.
 
-For the public version, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [port 8000](http://127.0.0.1:8000/). Pyodide runs the [Python adapter](docs/rehearse.py) inside a worker. The runtime is served from the same origin. See [runtime sources and notices](docs/runtime/NOTICES.txt). After changing the Python core, regenerate the browser copy with `python tools/build_rules.py`.
+For browser practice, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [port 8000](http://127.0.0.1:8000/). Pyodide runs the [Python adapter](docs/rehearse.py) inside a worker. The runtime is served from the same origin. See [runtime sources and notices](docs/runtime/NOTICES.txt). After changing the Python core, regenerate the browser copy with `python tools/build_rules.py`.
 
 ## Check the evidence
 
@@ -91,6 +102,6 @@ Use a dedicated test Sprite with fictional data. Creating resources and calling 
 
 ## Limits and privacy
 
-Only use fictional details. The public rehearsal sends no typed words to our servers. Your browser may send audio to its recognition provider if you choose the mic. Ending the call discards its worker. GitHub Pages receives ordinary file requests. The local app is separate. With services configured, Claude can receive text and question cues, Deepgram can receive microphone clips and reply text, and the optional diary keeps text across restarts. Revoking an answer cannot remove previously downloaded audio.
+Only use fictional details. The separate browser practice call sends no typed words to our servers. Your browser may send audio to its recognition provider if you choose the mic. Ending the call discards its worker. GitHub Pages receives ordinary file requests. The local app is separate. With services configured, Claude can receive text and question cues, Deepgram can receive microphone clips and reply text, and the optional diary keeps text across restarts. Revoking an answer cannot remove previously downloaded audio.
 
 Speech and intent can be misheard. In one development comparison with synthetic speech in noise, Claude-assisted listening completed 7 of 12 three-turn conversations versus 4 with the same handler using rules. A separate three-conversation check yielded 1 versus 0. Those samples do not establish a reliable advantage with real speakers. No older adult has tried this prototype. This fictional rehearsal cannot provide medical advice or summon help.

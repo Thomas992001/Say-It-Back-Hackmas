@@ -16,7 +16,7 @@
 <script src="page.js?v=28" defer></script>
 </head>
 <body>
-<a class="skip" href="#start">Skip to the phone</a>
+<a class="skip" href="#live-call">Skip to the phone</a>
 <div class="top">
 <header class="wrap">
 <a class="brand" href="./"><img src="moon.svg" width="38" height="38" alt="">Say It Back</a>
@@ -29,8 +29,8 @@
 <h1 id="headline">The drawer <br>is <em>empty.</em></h1>
 <p>Joan asks where her glasses are. Her bedside phone repeats her daughter’s answer. <strong>“In the kitchen drawer.”</strong></p>
 <p>She’s already checked twice. Can she make it stop?</p>
-<div class="actions"><button type="button" class="main" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 20 12 6 21Z" fill="currentColor"/></svg>Take Joan’s place</button><a class="under" href="#film">Watch 23 sec</a></div>
-<p class="small">Browser rules · Fictional call · Microphone optional<br><a href="decision.html">See how Claude handled a change of mind →</a></p>
+<div class="actions"><a class="main" id="live-call" href="https://joan--say-it-back--default--thomas-koh.sprites.app/" rel="noreferrer">Try live Claude ↗</a><a class="under" href="decision.html">Replay two calls</a></div>
+<p class="small">Fictional English text only · Fly.io + Anthropic<br><button type="button" class="under" id="start">Practice with browser rules</button> · <a href="#film">23 sec video</a></p>
 </div>
 <div class="picture"><img src="night.svg" width="650" height="620" alt="Joan and a sleeping cat beside an open, empty drawer. A round phone glows on the nightstand."></div>
 </section>
@@ -61,8 +61,8 @@
 </section>
 <section class="wrap more">
 <h2>Behind the phone</h2>
-<details id="privacy"><summary>What happens to my words?</summary><p>This page runs the phone’s Python rules in your browser. Typed words stay in that tab. Resetting ends the worker and clears the display. There’s no account, analytics script or contact list. GitHub Pages serves the files and receives normal page requests. Use invented details only.</p><p>The optional microphone uses your browser’s recognition service. It may send audio to its provider. You can decline and type or use the example. The recorded replies are synthetic. No real person is called, messaged or monitored.</p></details>
-<details><summary>Where does the AI run?</summary><p>On a private Fly.io Sprite, an Anthropic connector lets Claude interpret text while the API key stays outside the Sprite. The agent checks whether an answer is still allowed. A text diary preserves the history and Joan’s decisions across cold starts.</p><p>This public rehearsal runs word rules in your browser. It never forwards your words to the Sprite. The browser has a newer follow-up check for references to the chair or drawer. The recorded Sprite calls used the earlier interface and text. The video shows a separate local voice test.</p><a href="sprite-pair.json">Read the two Sprite calls</a></details>
+<details id="privacy"><summary>What happens to my words?</summary><p>Live Claude sends your fictional text and recent turns to Fly.io and Anthropic after you agree. Don’t enter personal details. Calls last up to eight minutes or twelve questions. A shared budget limits access. The live app keeps conversation state in memory and stores aggregate usage, with no chat diary.</p><p>The separate practice call uses Python rules in your browser. Typed words stay in that tab. Resetting ends the worker and clears the display. There’s no account, analytics script or contact list. GitHub Pages serves the files and receives normal page requests. Use invented details only.</p><p>The optional microphone uses your browser’s recognition service. It may send audio to its provider. You can decline and type or use the example. The recorded replies are synthetic. No real person is called, messaged or monitored.</p></details>
+<details><summary>Where does the AI run?</summary><p>The live call runs on a Fly.io Sprite. Claude reads the end of your request through a connector. The phone checks which answers Joan still allows. You choose whether to reveal an item or confirm a restoration. The next night is simulated.</p><p>The two cold starts shown here are from an earlier private build with a diary. Browser practice and the filmed local voice test are separate.</p><a href="sprite-pair.json">Read the two Sprite calls</a></details>
 <details><summary>Who is this for?</summary><p>It’s a prototype for someone who wants to ask the same question again without waking a relative. Joan and Ruth are fictional. We haven’t tested it with older adults. It can miss an objection or misunderstand speech. It cannot provide medical advice or get emergency help.</p></details>
 </section>
 </div>
