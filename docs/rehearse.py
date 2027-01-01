@@ -23,6 +23,20 @@ def new_night():
 
 
 def ask(phone, words):
+    # The practice player has two local controls. Only a whole, unambiguous
+    # request can select one. Preserve Joan's actual words for the display.
+    control = re.sub(r"[,!.?]+", " ", words.lower())
+    control = " ".join(control.split())
+    slow = re.fullmatch(
+        r"(?:(?:please|could you|would you|can you) )*(?:say (?:it|that) again|repeat (?:it|that|your answer)) "
+        r"(?:(?:a bit|a little|more|much) )?(?:slower|slowly)(?: please)?", control)
+    if slow and (item := phone._recent_answer()):
+        return dict(words=words, lines=item["say"], slow=True, paused=False, flagged=False, unknown=False,
+                    by=dict(who=item["by"], asked=item["asked"][0]), over=phone.over)
+    if re.fullmatch(r"(?:hang on|hold on|wait)(?: (?:a|one) (?:second|sec|minute|moment))? "
+                    r"let me (?:just )?go (?:see|look|check)(?: first)?", control) and phone._recent_answer():
+        return dict(words=words, lines=["Take your time."], waiting=True, paused=False,
+                    flagged=False, unknown=False, by=None, over=phone.over)
     t = phone.hear(words)
     alert = bool(t["woke"])
     return dict(words=words, lines=t["reply"] if not alert else ["This is a practice call. Nobody was contacted."],
@@ -94,7 +108,7 @@ def rehearsal(data):
             pending = branch, trial
             return dict(probe=trial, suggest=LABEL[trial["target"]])
         followup = branch
-        if not (trial["by"] or trial["flagged"] or branch.turns[-1].get("topic") in {"checking", "kept"}):
+        if not (trial["by"] or trial["flagged"] or trial.get("waiting") or branch.turns[-1].get("topic") in {"checking", "kept"}):
             trial["lines"] = ["I don't know that one. I'll ask Ruth."]
         return dict(probe=trial, nextNight=bool(phone.nights))
     if action == "back":
@@ -119,7 +133,7 @@ def rehearsal(data):
         focus = turn["target"]
         checkpoint, paused = before, True
         return check_replies(phone, turn, focus, paused)
-    waiting = phone.turns[-1].get("topic") == "checking"
+    waiting = turn.get("waiting") or phone.turns[-1].get("topic") == "checking"
     if turn["by"]:
         focus = turn["by"]["asked"]
         checkpoint = copy.deepcopy(phone)

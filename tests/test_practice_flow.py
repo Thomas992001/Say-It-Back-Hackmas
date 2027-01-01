@@ -44,6 +44,17 @@ class PracticeFlow(unittest.TestCase):
         self.assertEqual(result["lines"], ["Your scarf is on the blue chair."])
         self.assertEqual(result["subject"], "scarf")
 
+    def test_player_controls_never_restore_a_paused_answer(self):
+        text = "Could you say that again, a bit slower?"
+        replay = self.say(text)
+        self.assertTrue(replay["slow"])
+        self.assertEqual(replay["lines"], ["Your glasses are in the kitchen drawer."])
+        self.assertTrue(self.say("Hang on a second, let me go see.")["waiting"])
+        self.assertTrue(self.say("That's wrong.")["paused"])
+        self.assertFalse(self.say(text, "probe")["probe"]["by"])
+        self.act("tomorrow")
+        self.assertFalse(self.say(text, "probe")["probe"]["by"])
+
     def test_refer_back_by_name_only(self):
         self.assertTrue(self.say("Have you seen my reading glasses?")["by"])
         self.assertEqual(self.say("And my scarf?")["by"]["asked"], "Where is my scarf?")

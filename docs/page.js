@@ -11,6 +11,7 @@ const recordings = new Map([
   ["I don't know that one. I'll ask Ruth.", "c9c44a8de50833ce21b1f73fa9a0e750543cee1bb6835a092e8005addd18c6b8"]
 ]);
 const clips = new Map();
+let speed = 1;
 let player, session, recognition, timer, speechTimer, lines = [];
 function hush() {
   if (player) {
@@ -25,13 +26,15 @@ function read(i = 0) {
   hush();
   if (!phone.open || i >= lines.length || !clips.has(lines[i])) return;
   const sound = player = clips.get(lines[i]);
+  sound.playbackRate = speed;
   el("listen").textContent = "Stop";
   sound.onended = () => read(i + 1);
   sound.onerror = () => { if (player === sound) hush(); };
   sound.play().catch(() => { if (player === sound) hush(); });
 }
-function showTurn(words, answers) {
+function showTurn(words, answers, slow = false) {
   hush();
+  speed = slow ? 0.8 : 1;
   el("question").textContent = "Joan  ·  “" + words + "”";
   el("reply").textContent = "“" + answers.join(" ") + "”";
   lines = answers;
@@ -104,7 +107,7 @@ function start() {
   showTurn("Where are my glasses?", [initial]);
   el("notice").textContent = "Loading the rules into this tab…";
   try {
-    const brain = session = new Worker("engine.js?v=16");
+    const brain = session = new Worker("engine.js?v=17");
     brain.onerror = () => { if (session === brain) unavailable(); };
     let started = false;
     brain.onmessage = ({data}) => {
@@ -187,8 +190,9 @@ function result(answer) {
     heading(alert ? "Practice alert." : answer.by ? "Ruth’s answer" : answer.query ? "Let’s check." : wait ? "Take your time." : unclear ? "You decide, Joan." : "That reply stayed active.");
     // Only a direct answer or a user choice should be presented as such.
     const line = unclear ? "I’m not sure what you want me to change." : "I’ve left the " + subject + " answer as it was.";
-    showTurn(answer.words, alert || wait || answer.by || answer.query ? answer.lines : [line]);
-    el("notice").textContent = alert ? "This phone cannot make calls." : "";
+    showTurn(answer.words, alert || wait || answer.by || answer.query ? answer.lines : [line], answer.slow);
+    el("notice").textContent = alert ? "This phone cannot make calls." :
+      answer.slow && !el("listen").hidden ? "Slower replay · 0.8×" : "";
     el("choice").hidden = !!alert || !!wait || !!answer.by || (!!answer.query && !unclear);
     el("retry").hidden = false;
     el("retry").textContent = wait ? "Continue" : "Say more";

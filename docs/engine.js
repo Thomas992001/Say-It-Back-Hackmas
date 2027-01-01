@@ -9,7 +9,7 @@ async function setup() {
   importScripts(base + "pyodide.js");
   const [py, core, adapter] = await Promise.all([
     loadPyodide({indexURL:base,fullStdLib:false}),
-    readFile("core.zip?v=16",true), readFile("rehearse.py?v=16",false)
+    readFile("core.zip?v=17",true), readFile("rehearse.py?v=17",false)
   ]);
   py.unpackArchive(new Uint8Array(core), "zip");
   py.runPython(adapter);
