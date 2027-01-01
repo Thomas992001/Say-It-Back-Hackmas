@@ -20,15 +20,27 @@ Joan can ask the same question a dozen times at night. Her daughter Ruth is asle
 
 | Experience | Listener | What it demonstrates |
 |---|---|---|
-| [Private Sprite, run one](docs/field1.json) and [run two](docs/field2.json) | **Anthropic (Claude) via a Sprites connector** | A real cold stop between objection and follow-up. Both text runs restored two turns, withheld the drawer reply and answered the scarf question. |
-| [Current local comparison](docs/timelines.json) | Claude via direct API, text only | Two separate fictional calls, one pause and one keep. After process exit a fresh local process restored three turns per call. We used the exact same spectacles question before and after, then checked the scarf. Rules also passed this pair. |
+| [Two cold starts on one private Sprite](docs/sprite-pair.json) | **Claude via the Anthropic Sprites connector** | Two fictional text calls differed by one turn. Each recovered its own three turns. The same question got the drawer answer in one call and an admission of uncertainty in the other. Both kept the scarf answer. |
+| [Local process comparison](docs/timelines.json) | Claude via direct API, text only | We repeated the two decisions across separate local processes. Local word rules also passed both fixed scripts. |
+| [Earlier Sprite run one](docs/field1.json) and [run two](docs/field2.json) | Claude via the same connector | Both used a single objection, then asked a reworded question after restoring two turns. |
 | [Public practice call](https://thomas992001.github.io/Say-It-Back-Hackmas/) | Python word rules in the visitor’s tab | The same call and answer-selection logic, including a simulated next night. It makes no request to the private agent. |
 | [Earlier local recording](docs/phone.mp4) | Deepgram speech and Claude, direct API calls | A synthetic microphone clip, real recognition and the two actual replies. Captions are built in. |
 | [Full app](web/index.html) | Rules by default, optional configured services | A whole night, an evening plan change, a morning review, three-night previews and withdrawal. |
 
 The Sprite stores a text diary and tracks the exact edition of each paused answer in the same family rehearsal. The [listener](sayitback/model.py) interprets intent and links follow-ups to earlier topics. The [call](sayitback/call.py) chooses what Joan actually hears from the plan and approved replies. The [diary](sayitback/diary.py) can rebuild a call from the recorded events. A withdrawn answer is excluded from future choices. Its history is retained.
 
-The [tested runtime](https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/5d77efef8055c306af3dd106a2fa277d06de7f9d) is preserved in the first commit. [File hashes](docs/runtime.json) identify all 34 runtime files. The two rephrased questions after cold stops took 6.97 and 6.74 seconds including the client network. These are two observations. The current source adds follow-up handling, clearer practice and microphone notices, prerecorded lines and the browser experience. Those changes were checked locally. The public page runs independently of the private Sprite. Its recording and cold-start results are historical evidence. The current two-branch experiment was run locally.
+### One decision changed the next answer
+
+At [b54611d](https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/b54611d64428132c4568338df1c1c4fbe4d44054), we started two independent calls on the same private Sprite. Joan asked “Where are my spectacles?” and asked for a moment to check. Only her third turn changed. After each cold stop, we asked the exact same question again.
+
+| Joan’s third turn | Reply after a cold start | Time to full response |
+|---|---|---|
+| “No. I don’t want you to stop saying that.” | “Your glasses are in the kitchen drawer.” | 5.50 s |
+| “The kitchen drawer is empty. Please stop saying that.” | “I don’t know that one. I’ll ask Ruth.” | 7.22 s |
+
+Both times the next question about her scarf got “Your scarf is on the blue chair.” The [record](docs/sprite-pair.json) includes all ten turns, the local rules comparison and the 36 measured file hashes. The times include network and inference. These two text trials test persistence and the scope of a pause. The local rules returned the same replies. No actual overnight wait, microphone or family contact was involved.
+
+The [first build](https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/5d77efef8055c306af3dd106a2fa277d06de7f9d) has its own [34-file manifest](docs/runtime.json). The public page is a separate browser rehearsal.
 
 ## Run the full app with no keys
 
@@ -47,9 +59,10 @@ For the public version, run `python -m http.server 8000 --bind 127.0.0.1 --direc
 ```sh
 python -B -m unittest discover -s tests
 python -B tools/check_demo.py
+python -B tools/check_sprite_pair.py
 ```
 
-A full Git clone can also run `python -B tools/check_demo.py --history` to compare the earlier commit against the measured file hashes. This checks internal consistency and replays the rules locally. It does not make a fresh cloud request.
+The pair checker compares the saved transcripts and the current 36 runtime files. In a full clone, add --history to check the measured b54611d commit. It cannot independently certify private events. A full Git clone can also run `python -B tools/check_demo.py --history` to compare the earlier commit against the measured file hashes. This checks internal consistency and replays the rules locally. It does not make a fresh cloud request.
 
 ## Reproduce the private deployment
 
@@ -58,7 +71,8 @@ Use a dedicated test Sprite with fictional data. Creating resources and calling 
 1. The [deployment helper](deploy/sprite.py) targets a private Sprite named `say-it-back`. Use an unused name in a test organization. Supply a scoped Sprites token via the local environment. On Windows the alternative is `deploy/save_fly_token.ps1` and then `deploy/with_fly.ps1 check`. The token belongs outside the repository.
 2. For a fresh Sprite run `python deploy/sprite.py create` once. For an existing dedicated installation use `install` after reviewing the target. Once installed, add an Anthropic connector in Fly, restricted to that Sprite. Check the matched resource list. The [gateway client](sayitback/gateway.py) discovers the connector at runtime. Fly attaches the provider key outside the Sprite.
 3. Run `python deploy/sprite.py status` to verify private access and the listener. Review `lock` before applying it to a dedicated machine. It restricts egress. Run `python deploy/sprite.py test` for the remote unit suite.
-4. In the authenticated phone, start the objection challenge. Keep the call identifier private. Stop the test machine after the objection, wait for confirmed cold state, then use the same call to re-ask the question and the control. A page refresh alone does not demonstrate persistence.
+4. Use an authenticated HTTP client on your private Sprite with Content-Type `application/json`. For each branch in [the paired record](docs/sprite-pair.json), POST `{}` to `/api/challenge` once. Keep that new call's `id` private. POST each of the first three `said` strings in order to `/api/say` as `{"id":"<call id>","said":"<turn text>"}`.
+5. Stop the Sprite and confirm it is cold. Send the fourth and fifth turns to `/api/say` using the same ID. Check the restored history, replies and scarf control. Start a new call for the second branch. The interactive challenge auto-advances, so use the API for this experiment.
 
 ## Limits and privacy
 

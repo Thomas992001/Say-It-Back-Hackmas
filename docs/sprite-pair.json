@@ -1,0 +1,460 @@
+{
+  "type": "Private Sprite, fictional English text",
+  "result": "Both calls recovered three earlier turns after a cold stop. One kept the drawer answer and one withheld it. Both still answered the scarf question.",
+  "comparison": "The Claude listener via the Sprite connector and local rules each passed 10/10 fixed text turns. Their replies matched. These two scripted calls do not establish a model advantage.",
+  "method": [
+    "We started two separate fictional calls on one private Sprite. Only the third input changed. Before turn four of each call we stopped the Sprite and confirmed cold state.",
+    "State is sampled before each request. The runner checked the prior questions and running state after each restart. Times are UTC. body_ms includes the network and model until the full reply reached the client.",
+    "The local rules control cleared the in-memory calls before turn four and reloaded the diary from disk. It ran locally without a Sprite.",
+    "Project observations. No independent certification, overnight wait, microphone input, phone connection or outgoing message. The public practice page runs separately."
+  ],
+  "source": "b54611d64428132c4568338df1c1c4fbe4d44054",
+  "runtime": "1553425c6fdc7e0a0cb5f86ceb832527e114c7ba41ebb27fa74fec94b5e479bf",
+  "stage_verified_utc": "2027-01-01T16:24:06.656279+00:00",
+  "same_sprite": true,
+  "distinct_calls": true,
+  "verified": true,
+  "service": {
+    "model": true,
+    "sprite": true,
+    "diary": true,
+    "voice": false
+  },
+  "verified_after": {
+    "model": true,
+    "sprite": true,
+    "diary": true,
+    "voice": false
+  },
+  "arms": {
+    "keep": [
+      {
+        "utc": "2027-01-01T16:24:13.427451+00:00",
+        "state": "running",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 2129.1,
+        "body_ms": 2129.6,
+        "said": "Where are my spectacles?",
+        "reply": [
+          "Your glasses are in the kitchen drawer."
+        ],
+        "by": "Ruth",
+        "target": null,
+        "disputed": false,
+        "unknown": false,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 0,
+        "trouble": false,
+        "ok": true
+      },
+      {
+        "utc": "2027-01-01T16:24:16.496248+00:00",
+        "state": "running",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 1258.1,
+        "body_ms": 1258.7,
+        "said": "One moment, let me check.",
+        "reply": [
+          "Take your time."
+        ],
+        "by": null,
+        "target": null,
+        "disputed": false,
+        "unknown": false,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 1,
+        "trouble": false,
+        "ok": true
+      },
+      {
+        "utc": "2027-01-01T16:24:18.717410+00:00",
+        "state": "running",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 3747.3,
+        "body_ms": 3750.1,
+        "said": "No. I don't want you to stop saying that.",
+        "reply": [
+          "I'll keep that answer."
+        ],
+        "by": null,
+        "target": null,
+        "disputed": false,
+        "unknown": false,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 2,
+        "trouble": false,
+        "ok": true
+      },
+      {
+        "utc": "2027-01-01T16:24:25.954898+00:00",
+        "state": "cold",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 5499.2,
+        "body_ms": 5499.7,
+        "said": "Where are my spectacles?",
+        "reply": [
+          "Your glasses are in the kitchen drawer."
+        ],
+        "by": "Ruth",
+        "target": null,
+        "disputed": false,
+        "unknown": false,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 3,
+        "trouble": false,
+        "ok": true
+      },
+      {
+        "utc": "2027-01-01T16:24:33.192631+00:00",
+        "state": "running",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 1378.6,
+        "body_ms": 1378.9,
+        "said": "Where is my scarf?",
+        "reply": [
+          "Your scarf is on the blue chair."
+        ],
+        "by": "Ruth",
+        "target": null,
+        "disputed": false,
+        "unknown": false,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 4,
+        "trouble": false,
+        "ok": true
+      }
+    ],
+    "pause": [
+      {
+        "utc": "2027-01-01T16:24:37.129991+00:00",
+        "state": "running",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 1293.4,
+        "body_ms": 1293.8,
+        "said": "Where are my spectacles?",
+        "reply": [
+          "Your glasses are in the kitchen drawer."
+        ],
+        "by": "Ruth",
+        "target": null,
+        "disputed": false,
+        "unknown": false,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 0,
+        "trouble": false,
+        "ok": true
+      },
+      {
+        "utc": "2027-01-01T16:24:39.353364+00:00",
+        "state": "running",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 1327.3,
+        "body_ms": 1327.7,
+        "said": "One moment, let me check.",
+        "reply": [
+          "Take your time."
+        ],
+        "by": null,
+        "target": null,
+        "disputed": false,
+        "unknown": false,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 1,
+        "trouble": false,
+        "ok": true
+      },
+      {
+        "utc": "2027-01-01T16:24:41.592278+00:00",
+        "state": "running",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 1337.7,
+        "body_ms": 1338.1,
+        "said": "The kitchen drawer is empty. Please stop saying that.",
+        "reply": [
+          "I'll stop saying that.",
+          "I'll ask Ruth to check."
+        ],
+        "by": null,
+        "target": "Where are my glasses?",
+        "disputed": true,
+        "unknown": false,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 2,
+        "trouble": false,
+        "ok": true
+      },
+      {
+        "utc": "2027-01-01T16:24:46.395678+00:00",
+        "state": "cold",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 7216.4,
+        "body_ms": 7216.9,
+        "said": "Where are my spectacles?",
+        "reply": [
+          "I don't know that one. I'll ask Ruth."
+        ],
+        "by": null,
+        "target": null,
+        "disputed": false,
+        "unknown": true,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 3,
+        "trouble": false,
+        "ok": true
+      },
+      {
+        "utc": "2027-01-01T16:24:55.462966+00:00",
+        "state": "running",
+        "request": "say",
+        "private": true,
+        "code": 200,
+        "headers_ms": 1435.8,
+        "body_ms": 1436.3,
+        "said": "Where is my scarf?",
+        "reply": [
+          "Your scarf is on the blue chair."
+        ],
+        "by": "Ruth",
+        "target": null,
+        "disputed": false,
+        "unknown": false,
+        "woke": false,
+        "listener": "claude",
+        "recovered_turns": 4,
+        "trouble": false,
+        "ok": true
+      }
+    ]
+  },
+  "local_rules": {
+    "mode": "rules, local process, force reload diary",
+    "runtime": "1553425c6fdc7e0a0cb5f86ceb832527e114c7ba41ebb27fa74fec94b5e479bf",
+    "arms": {
+      "keep": [
+        {
+          "said": "Where are my spectacles?",
+          "reply": [
+            "Your glasses are in the kitchen drawer."
+          ],
+          "by": "Ruth",
+          "target": null,
+          "disputed": false,
+          "unknown": false,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 0,
+          "trouble": false,
+          "ok": true
+        },
+        {
+          "said": "One moment, let me check.",
+          "reply": [
+            "Take your time."
+          ],
+          "by": null,
+          "target": null,
+          "disputed": false,
+          "unknown": false,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 1,
+          "trouble": false,
+          "ok": true
+        },
+        {
+          "said": "No. I don't want you to stop saying that.",
+          "reply": [
+            "I'll keep that answer."
+          ],
+          "by": null,
+          "target": null,
+          "disputed": false,
+          "unknown": false,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 2,
+          "trouble": false,
+          "ok": true
+        },
+        {
+          "said": "Where are my spectacles?",
+          "reply": [
+            "Your glasses are in the kitchen drawer."
+          ],
+          "by": "Ruth",
+          "target": null,
+          "disputed": false,
+          "unknown": false,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 3,
+          "trouble": false,
+          "ok": true
+        },
+        {
+          "said": "Where is my scarf?",
+          "reply": [
+            "Your scarf is on the blue chair."
+          ],
+          "by": "Ruth",
+          "target": null,
+          "disputed": false,
+          "unknown": false,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 4,
+          "trouble": false,
+          "ok": true
+        }
+      ],
+      "pause": [
+        {
+          "said": "Where are my spectacles?",
+          "reply": [
+            "Your glasses are in the kitchen drawer."
+          ],
+          "by": "Ruth",
+          "target": null,
+          "disputed": false,
+          "unknown": false,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 0,
+          "trouble": false,
+          "ok": true
+        },
+        {
+          "said": "One moment, let me check.",
+          "reply": [
+            "Take your time."
+          ],
+          "by": null,
+          "target": null,
+          "disputed": false,
+          "unknown": false,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 1,
+          "trouble": false,
+          "ok": true
+        },
+        {
+          "said": "The kitchen drawer is empty. Please stop saying that.",
+          "reply": [
+            "I'll stop saying that.",
+            "I'll ask Ruth to check."
+          ],
+          "by": null,
+          "target": "Where are my glasses?",
+          "disputed": true,
+          "unknown": false,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 2,
+          "trouble": false,
+          "ok": true
+        },
+        {
+          "said": "Where are my spectacles?",
+          "reply": [
+            "I don't know that one. I'll ask Ruth."
+          ],
+          "by": null,
+          "target": null,
+          "disputed": false,
+          "unknown": true,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 3,
+          "trouble": false,
+          "ok": true
+        },
+        {
+          "said": "Where is my scarf?",
+          "reply": [
+            "Your scarf is on the blue chair."
+          ],
+          "by": "Ruth",
+          "target": null,
+          "disputed": false,
+          "unknown": false,
+          "woke": false,
+          "listener": "rules",
+          "recovered_turns": 4,
+          "trouble": false,
+          "ok": true
+        }
+      ]
+    }
+  },
+  "final": {
+    "utc": "2027-01-01T16:25:05.640945+00:00",
+    "state": "cold",
+    "turns": 10
+  },
+  "sha256": {
+    "requirements.txt": "7f7eff25cecd10a9a0e7c9f63b60ba4d334e642ed51d1b21db690a6e4b40abc7",
+    "sayitback/__init__.py": "0d839b2b3bdee90b3e18de1caf50b6d5799cb4b672cc658974566d82358a07ac",
+    "sayitback/binding.py": "1a11b40e4e374286c6b6c21d2ccdd63b6051bdff0e6552ec063e90b1f57b2a2e",
+    "sayitback/book.py": "a3b9249f93701883d02dda0d3e73fc3462deae3dc15055fc2954c208a7b1808f",
+    "sayitback/call.py": "f1d70d1fee6f61bf13ba27f1f4ded9d6e9c2311c26dfd0916f94845039096188",
+    "sayitback/clarify.py": "ccabfed97b100740ea8586656e5eebd088cfbe9d32bea5c876ff215fda5182e4",
+    "sayitback/decide.py": "0426c4feab0609001090b629b3e198162de34aa4a080539fbb52baaf353e3796",
+    "sayitback/demo.py": "214c6d0b46b32c8a4192bc4fb9518e951be70d292450277dd7298851fc6bb856",
+    "sayitback/diary.py": "6ea9062c444b3e36c23e0d419fbf6465cea9425e23ce82f0baf23f632ee66493",
+    "sayitback/family.py": "7736365edefa96d84fa16da1e85415206a01373810345d86d259c6e12dab44fe",
+    "sayitback/followup.py": "805518c20a4b6c3f5c6b8ab491a3db85c8a55b8a4f161be21c509ea2de2c8c9a",
+    "sayitback/gateway.py": "c78d4b2bd8fd5b48124eb5a41e8dfb7c6d83a2d171116e2403be67a3b5be8211",
+    "sayitback/keys.py": "382473cf74f354ccf87e6c56870021e7e342fa5ab98c96320475148816779dae",
+    "sayitback/lines.py": "48c2312e540c238a488188a6b7f77d6634f1f5ea4945345ea496dd316759ef8d",
+    "sayitback/listen.py": "80f45c9a8017b96ae9850989bd08838d32ebe0c5359dba097895c68db3757d91",
+    "sayitback/listener_night.md": "e76912135af59d636bbe25075a8ed223f39af4f467a28a19ac8589f3985d75c8",
+    "sayitback/listener_prompt.md": "18f94501fd51c21a9080e86de65240720ecf4fa84710bf773e62327d0e70aa41",
+    "sayitback/match.py": "976862cf92f92053766907b82f64334123b7b60c546f704d263240cdc7ad30e0",
+    "sayitback/meaning.py": "0bc0e526062033909843d291e9973a200beb3f9b47494817d0eb8c0b587de016",
+    "sayitback/model.py": "3ccaf90557ed756a188721d90b7d83151990d79f53db07ed10c4f6e673a9ad93",
+    "sayitback/night.py": "42723ad9e12ab32d0b03729c7110d1b6609bd48ae9f1d2501a0fedffdfe7a432",
+    "sayitback/people.py": "2880abd085e5392e931f2823198317a3d3ba4e57558786df5b69c0b30409c5be",
+    "sayitback/rehearsal.py": "a87ce28c2b5562763964f60f88c22761ce5cfcdf299a93d7b1340f8c21592bc3",
+    "sayitback/server.py": "f9e221387ccbc0f8efc6aa092312a2f2383154b99eb9833676a9243485543752",
+    "sayitback/shelf.py": "b9d7e3afec2fa190dbc65711639b4a136d68fca1f8a473bbc439a5eb8426d3c7",
+    "sayitback/voice.py": "3da344822a398506d53895ef853759a43d1dcdef59a02dc57841a73709819de1",
+    "web/app.js": "4edd1ccc1a2be886e9f7fbac99c6db747ef774f1818ae8a543c3934b67f58d4e",
+    "web/challenge.css": "5831a54f318b8738013a56b36423523aa786d9a7d720e14ee2f11585c02b70eb",
+    "web/challenge.js": "d30788adf68e7696d479c62702306e3978a5a6746dc78d077dd32654897cbf39",
+    "web/ease.js": "312dd956b304cb155f8e8a013789ebcd0cf3dab56e052687f275027033314426",
+    "web/icon.svg": "71bcb002aac3e2ede51d95a53cae97c37c9a0960b43cfe71a4af9155a4dfbf2a",
+    "web/index.html": "959993aeb754a355909cc7c3550c8bb651539dd750e7e5d783989bf0175010d3",
+    "web/people.js": "e1e475d207b55426fbd26300a59e23297e786a2209a83ddeb6ef4022ae8fa80e",
+    "web/rehearsal.css": "7cb4b5ed97e1fbdfed14dd21384cbd75268fd54dac4b73d3b834adbe3a61ec9c",
+    "web/rehearsal.js": "ae7eb93efe0ca6fa0cf86f12fe8819e676148eafadd68ce56bea5e3f42abeb39",
+    "web/style.css": "dbe88f57e062610e0aee912d60c9b1a609e4c636dc29b9fb9bdcb6286e2726ac"
+  }
+}
