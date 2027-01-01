@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A bedside phone that answers Grandma every time she asks in the night, and lets her family sleep.">
+<title>Say It Back</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="rehearsal.css">
+<link rel="stylesheet" href="challenge.css">
+<script src="ease.js"></script>
+</head>
+<body data-kind="night" class="idle">
+<a class="skip" href="#big">Skip to Joan's phone</a>
+<header>
+  <h1>Say It Back</h1>
+  <details id="ease">
+    <summary>Easier to see and hear</summary>
+    <div class="choices">
+      <fieldset><legend>Letters</legend>
+        <label><input type="radio" name="text" value="normal" checked> Big</label>
+        <label><input type="radio" name="text" value="bigger"> Bigger</label>
+        <label><input type="radio" name="text" value="biggest"> Biggest</label></fieldset>
+      <fieldset><legend>Colours</legend>
+        <label><input type="radio" name="colours" value="soft" checked> Soft</label>
+        <label><input type="radio" name="colours" value="strong"> Strong</label></fieldset>
+      <fieldset><legend>Voice</legend>
+        <label><input type="radio" name="voice" value="on" checked> Slow</label>
+        <label><input type="radio" name="voice" value="slower"> Slower</label>
+        <label><input type="radio" name="voice" value="off"> Off, words only</label></fieldset>
+      <fieldset><legend>When I stop talking</legend>
+        <label><input type="radio" name="wait" value="short" checked> Wait 2 seconds</label>
+        <label><input type="radio" name="wait" value="long"> Wait 6 seconds</label>
+        <label><input type="radio" name="wait" value="press"> Wait until I press again</label></fieldset>
+      <fieldset><legend>Movement</legend>
+        <label><input type="radio" name="movement" value="on" checked> On</label>
+        <label><input type="radio" name="movement" value="off"> Off</label></fieldset>
+    </div>
+  </details>
+  <nav aria-label="Scene">
+    <button type="button" data-scene="night" aria-pressed="true">At night</button>
+    <button type="button" data-scene="change" aria-pressed="false">In the evening</button>
+  </nav>
+</header>
+
+<main>
+  <!-- One circle of light. It reaches Joan, and stops before Ruth. -->
+  <section id="stand" aria-labelledby="stand-title">
+    <h2 class="sr" id="stand-title">Joan's phone</h2>
+    <div id="phone">
+      <div class="stage">
+        <div class="layer dark" aria-hidden="true"></div>
+        <div class="layer dim" aria-hidden="true"></div>
+        <div class="layer lit" aria-hidden="true"></div>
+        <div class="speaking"><div class="col">
+          <p class="clock" id="clock"></p>
+          <div id="hook"><p class="huge">She asks again at&nbsp;3&nbsp;a.m.</p>
+            <p>Her phone repeats her family’s words. What if they’re wrong?</p></div>
+          <p class="heard" id="heard" hidden></p>
+          <div class="words" id="words"></div>
+        </div></div>
+        <button type="button" id="challenge" aria-haspopup="dialog" aria-controls="challenge-call">
+          <svg class="mic-icon" aria-hidden="true" viewBox="0 0 24 24">
+            <rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor"/>
+            <path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Tell the phone it’s wrong</span><small>~30 sec</small>
+        </button>
+        <div class="room">
+          <button type="button" class="big" id="big" aria-describedby="status"><span id="big-words">Answer</span></button>
+        </div>
+      </div>
+      <p class="status" id="status"></p>
+      <div class="side">
+        <button type="button" class="other" id="fast" hidden>Try three nights</button>
+        <button type="button" class="other" id="whole" hidden>Play a whole night</button>
+        <a class="other" id="how" href="#turns-title" hidden>See how it decided</a>
+      </div>
+      <section id="ruth" aria-labelledby="family-title">
+        <div>
+          <h2 id="family-title"></h2>
+          <p id="family-empty"></p>
+          <ul id="family"></ul>
+        </div>
+        <div id="ruth-near" aria-hidden="true"></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="band" id="ended" aria-labelledby="ended-title" hidden>
+    <h2 id="ended-title" tabindex="-1"></h2>
+    <p class="lead" id="ended-text"></p>
+    <button type="button" class="main" id="again">Start again</button>
+  </section>
+
+  <section class="band day lit" id="morning" aria-labelledby="morning-title" hidden>
+    <div class="top">
+      <p class="clock" id="morning-clock"></p>
+      <h2 class="huge" id="morning-title" tabindex="-1"></h2>
+      <ol id="nights"></ol>
+      <ul class="lamps" id="lamps"></ul>
+      <p class="lead" id="morning-tally"></p>
+    </div>
+    <div class="beside">
+      <div class="message">
+        <h3>The one message Ruth gets</h3>
+        <p id="morning-text"></p>
+        <ul id="morning-list"></ul>
+      </div>
+      <div id="sun" aria-hidden="true"></div>
+    </div>
+    <div class="then">
+      <div id="teach" hidden>
+        <h3 id="teach-title"></h3>
+        <p id="teach-lead"></p>
+        <div id="teach-list"></div>
+      </div>
+      <p class="play"><button type="button" class="main" id="next">Go to the next night</button>
+        <button type="button" class="other" id="fresh">Start again from the first night</button></p>
+    </div>
+  </section>
+
+  <section class="band tonight" aria-labelledby="turns-title">
+    <h2 id="turns-title" tabindex="-1"></h2>
+    <p class="lead" id="turns-lead"></p>
+    <div id="you" hidden>
+      <h3 id="you-title"></h3>
+      <div id="samples"></div>
+      <form id="typed">
+        <label for="said">Or type what Joan says</label>
+        <div class="line"><input id="said" name="said" maxlength="600" autocomplete="off"><button type="submit" class="main">Say it</button></div>
+      </form>
+    </div>
+    <p class="tally" id="tally" hidden></p>
+    <p class="hint" id="turns-empty"></p>
+    <div class="log">
+      <ol id="turns"></ol>
+      <section id="why" aria-labelledby="why-title" hidden></section>
+    </div>
+  </section>
+
+  <section class="band day lit" id="toward" aria-labelledby="toward-title" hidden>
+    <div>
+      <h2 id="toward-title"></h2>
+      <ul class="lamps" id="lamps-now"></ul>
+      <div id="live-answer" hidden></div>
+      <button type="button" class="main" id="dawn">Go to the morning</button>
+    </div>
+  </section>
+
+  <section class="band" id="book" aria-labelledby="book-title" hidden>
+    <h2 id="book-title" tabindex="-1">Joan's book</h2>
+    <p class="lead" id="book-where"></p>
+    <p class="who" id="who"><label for="as">You are writing as</label> <select id="as"></select></p>
+    <p class="who" id="door" hidden><a href="/auth/start">Sign in to write</a> <a href="/auth/out">Sign out</a></p>
+    <div class="pages">
+      <section aria-labelledby="answers-title">
+        <h3 id="answers-title">Answers in the family's own words</h3>
+        <ul id="answers"></ul>
+      </section>
+      <section aria-labelledby="people-title">
+        <h3 id="people-title">Who may change what Joan hears</h3>
+        <ul id="people"></ul>
+        <p class="said" id="people-said" role="status"></p>
+      </section>
+      <section class="all" aria-labelledby="week-title">
+        <h3 id="week-title">Joan's week</h3>
+        <ol id="days"></ol>
+        <form id="week-form">
+          <label for="week">Change it here, one thing on each line</label>
+          <textarea id="week" rows="7" spellcheck="false" aria-describedby="week-said"></textarea>
+          <button type="submit" class="main">Save the week</button>
+          <p class="said" id="week-said" role="status"></p>
+        </form>
+      </section>
+    </div>
+  </section>
+
+  <section class="band under" aria-labelledby="under-title">
+    <h2 id="under-title"></h2>
+    <ul id="parts"></ul>
+    <p id="note">Rehearsal. Joan and her family are invented, and nobody is contacted.</p>
+    <details id="can" hidden>
+      <summary id="can-say-title"></summary>
+      <p>They are put together from the family's book, and made before the phone is needed. Nothing else is ever said to Joan, except "Not that" when she names another day or driver.</p>
+      <ul id="can-say"></ul>
+    </details>
+  </section>
+</main>
+<dialog id="challenge-call" aria-labelledby="challenge-title">
+  <div class="challenge-top">
+    <svg id="challenge-joan" class="lit" viewBox="357 53 310 310" aria-hidden="true"></svg>
+    <p>Joan’s phone<span id="challenge-mode">Fictional call · 3:10 a.m.</span></p>
+    <button type="button" id="challenge-close" autofocus>Close</button>
+  </div>
+  <div class="challenge-body">
+    <h2 id="challenge-title" tabindex="-1" aria-live="polite"></h2>
+    <div id="challenge-first" hidden>
+      <p id="challenge-question"></p>
+      <p id="challenge-answer"></p>
+    </div>
+    <div id="challenge-controls" hidden>
+      <p id="challenge-cue">The drawer is empty. Tell the phone in your own words.</p>
+      <button type="button" id="challenge-mic" aria-describedby="challenge-status" aria-pressed="false">
+        <span id="challenge-mic-label">Tap to speak</span>
+      </button>
+      <p id="challenge-status" role="status"></p>
+      <form id="challenge-form">
+        <label class="sr" for="challenge-input">Type Joan’s objection in English</label>
+        <input id="challenge-input" autocomplete="off" maxlength="600" required placeholder="Or type in English">
+        <button type="submit" id="challenge-send" class="main">Send</button>
+      </form>
+      <button type="button" id="challenge-sample">Use example · “That’s wrong.”</button>
+    </div>
+    <div id="challenge-result" hidden>
+      <p id="challenge-said"></p>
+      <p id="challenge-reply"></p>
+      <div id="challenge-checks" aria-live="polite">
+        <section id="challenge-replay"></section>
+        <section id="challenge-other"></section>
+      </div>
+    </div>
+    <p id="challenge-message" role="status"></p>
+    <button type="button" class="other" id="challenge-again" hidden>Try again</button>
+  </div>
+</dialog>
+<p class="sr" id="aloud" aria-live="polite"></p>
+<script src="people.js"></script>
+<script src="rehearsal.js"></script>
+<script src="app.js"></script>
+<script src="challenge.js"></script>
+</body>
+</html>

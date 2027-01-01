@@ -1,0 +1,90 @@
+/* Keep Joan's large phone button intact. The short call lives above her bed. */
+body:not(.idle) #challenge, body:not([data-kind="night"]) #challenge { display: none; }
+#challenge, #challenge-mic {
+  display: flex; align-items: center; justify-content: center; gap: .45em;
+  padding: .7em 1em; min-height: 2.8rem; line-height: 1.25; font-weight: 700;
+  border: .13rem solid transparent; border-radius: 3rem; background: var(--day); color: var(--ink);
+}
+#challenge { position: absolute; z-index: 3; top: calc(5 * var(--u)); left: calc(var(--l) + 35 * var(--u));
+  transform: translateX(-50%); max-width: calc(21 * var(--u)); font-size: min(1.08rem, 1.14 * var(--u)); }
+#challenge small { white-space: nowrap; font-weight: 600; border-left: .1rem solid currentColor; padding-left: .62em; }
+#challenge:hover { background: var(--page); }
+#challenge .mic-icon, #challenge-mic .mic-icon { width: 1.32em; height: 1.32em; flex: none; }
+@container (min-width: 58rem) {
+  #phone:has(#fast:not([hidden])) #ruth { top: calc(14.3 * var(--u)); bottom: auto; }
+}
+@container (max-width: 57.99rem) {
+  #challenge { position: relative; inset: auto; transform: none; margin: .1rem var(--in) .65rem; max-width: calc(100% - 2 * var(--in));
+    font-size: 1rem; padding: .65rem .85rem; }
+  body.idle[data-kind="night"] .speaking { min-height: 0; padding-bottom: .75rem; }
+}
+@container (max-width: 20rem) {
+  #challenge { flex-wrap: wrap; padding-inline: .6rem; font-size: .92rem; }
+  #challenge span { max-width: calc(100% - 2em); }
+  #challenge small { border-left: 0; padding-left: 0; }
+}
+
+html:has(#challenge-call[open]) { overflow: hidden; }
+#challenge-call { --pad: clamp(.85rem, 4vw, 1.55rem); margin: auto; border: 0; padding: 0;
+  width: min(34rem, 100% - 1rem); max-width: none; max-height: calc(100dvh - 1rem);
+  color: var(--ink); background: var(--page); border-radius: 1.6rem; overflow-wrap: anywhere; line-height: 1.32; }
+#challenge-call::backdrop { background: #1a020fc9; }
+.challenge-top { display: flex; align-items: center; gap: .65rem; padding: .75rem var(--pad); background: var(--day); }
+#challenge-joan { width: 3.2rem; flex: none; border-radius: 50%; background: var(--wall); }
+#challenge-joan .far { transform: none; }
+.challenge-top p { font-size: 1.12rem; font-weight: 700; }
+.challenge-top span { display: block; font-size: .9rem; font-weight: 500; }
+#challenge-close, #challenge-sample {
+  border: 0; color: var(--ink); background: transparent; min-height: 2.5rem;
+  text-decoration: underline; text-underline-offset: .2em; font-weight: 600;
+}
+#challenge-close { margin-left: auto; padding: .3rem; }
+.challenge-body { padding: 1.1rem var(--pad) .95rem; }
+#challenge-title { font-size: 2rem; }
+#challenge-first, #challenge-said, #challenge-checks, #challenge-again { margin-top: .85rem; }
+#challenge-question, #challenge-said { font-weight: 600; }
+#challenge-answer, #challenge-reply { margin-top: .4rem; padding: .75rem 1rem; border-radius: .25rem 1.25rem 1.25rem;
+  background: var(--night); color: var(--on-night); font-weight: 650; font-size: 1.3rem; }
+#challenge-answer:empty, #challenge-message:empty, #challenge-checks:empty { display: none; }
+#challenge-controls { margin-top: .9rem; }
+#challenge-mic { width: 100%; margin-top: .75rem; font-size: 1.16rem; background: var(--green); color: white; }
+#challenge-mic:hover { text-decoration: underline; text-underline-offset: .15em; }
+#challenge-mic[aria-pressed="true"] { background: var(--no); }
+#challenge-status { text-align: center; font-size: .9rem; color: var(--soft); margin: .45rem auto .75rem; }
+#challenge-mic[hidden] + #challenge-status { text-align: left; font-weight: 600; }
+#challenge-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+#challenge-form input, #challenge-form button { padding-inline: .9rem; }
+#challenge-sample { width: 100%; padding: .5rem 0 .15rem; }
+#challenge-message { margin-top: .75rem; }
+#challenge-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+#challenge-checks section { padding: .8rem; border-radius: 1rem; background: var(--paper); border: .11rem solid var(--soft); }
+#challenge-checks h3 { font-size: 1.1rem; }
+#challenge-checks p { margin-top: .4rem; font-size: .95rem; }
+#challenge-checks [data-pass="true"] h3 { color: var(--green); }
+#challenge-checks [data-pass="false"] h3 { color: var(--no); }
+#challenge-call[data-state="verified"] #challenge-reply { background: var(--green); color: white; }
+@container (max-width: 30rem) {
+  .challenge-top { gap: .45rem; padding-block: .5rem; }
+  .challenge-top p { font-size: 1rem; }
+  .challenge-top span { font-size: .82rem; }
+  #challenge-joan { width: 2.6rem; }
+  #challenge-title { font-size: 1.6rem; }
+  #challenge-answer, #challenge-reply { font-size: 1.12rem; padding: .65rem .8rem; }
+  .challenge-body { padding-block: .75rem; }
+  #challenge-checks { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+  #challenge-checks section { padding: .55rem .7rem; }
+  #challenge-checks p { margin-top: .22rem; }
+}
+@container (max-width: 18rem) {
+  #challenge-joan { display: none; }
+  #challenge-form input, #challenge-form button { padding-inline: .6rem; }
+  #challenge-title { font-size: 1.35rem; }
+}
+@container (max-width: 16rem) {
+  #challenge-form { grid-template-columns: minmax(0, 1fr); }
+  .challenge-top { flex-wrap: wrap; }
+}
+@media (forced-colors: active) {
+  #challenge-call, #challenge, #challenge-mic { border: 2px solid CanvasText; }
+  #challenge-joan { forced-color-adjust: none; }
+}

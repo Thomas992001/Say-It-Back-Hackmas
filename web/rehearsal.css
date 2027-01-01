@@ -1,0 +1,28 @@
+#teach form {scroll-margin-top:1rem}
+.preview {margin:.7rem 0;overflow-wrap:anywhere}
+.preview summary {cursor:pointer;color:var(--green);font-weight:650;min-height:2.5rem}
+.preview label,.preview input,.preview select {display:block;max-width:100%}
+.preview label {margin:.65rem 0 .25rem}
+.preview input {width:100%}
+.proof:not(:empty), #live-answer:not([hidden]) {background:var(--paper);color:var(--ink);border:1px solid var(--soft);border-radius:1rem;padding:.85rem;margin:.65rem 0}
+.proof>p {font-size:1.05rem;font-weight:650}
+.proof small {color:var(--soft);display:block}
+.proof .exact {font-weight:500;margin-top:.6rem}
+.three-nights {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.45rem;margin:.65rem 0}
+.three-nights li {padding:.55rem;border-radius:.65rem;background:var(--page);border:1px solid var(--soft);font-size:.88rem}
+.three-nights b,.three-nights span {display:block}
+.three-nights span {font-weight:700;margin:.05rem 0 .45rem}
+.three-nights .state-speaks {background:var(--night);color:var(--on-night)}
+.three-nights .state-speaks span {color:var(--day)}
+.three-nights .state-wake {border:2px solid var(--coral)}
+.proof .other,#live-answer .other {margin:.6rem .4rem 0 0;color:var(--ink);background:var(--page)}
+#live-answer {overflow-wrap:anywhere}
+.notice {background:var(--day);padding:.8rem;border-radius:.6rem}
+#fast {white-space:normal}
+@container (max-width: 45rem) {
+  .three-nights {grid-template-columns:minmax(0,1fr)}
+  .three-nights li {display:grid;grid-template-columns:minmax(4.7rem,32%) 1fr;gap:0 .45rem}
+  .three-nights p {grid-column:2;grid-row:1 / span 2}
+  .three-nights span {margin-bottom:0}
+}
+@media (forced-colors:active) {.three-nights li {border:2px solid CanvasText}}
