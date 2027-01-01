@@ -508,5 +508,93 @@ class Practice(unittest.TestCase):
                     self.assertEqual(result["subject"], "glasses")
 
 
+    def test_replay_is_bound_to_a_delivered_active_answer(self):
+        self.act("answer", rehearse.SCARF)
+        repeat = self.act("answer", "Oh, I didn't catch that. Could you read it slowly for me?")
+        self.assertEqual(repeat["lines"], [rehearse.OTHER])
+        self.assertTrue(repeat["slow"])
+        self.assertEqual(self.act("answer", "Run it by me again.")["lines"], [rehearse.OTHER])
+        self.assertTrue(self.act("answer", "Are my glasses made from plastic?")["unknown"])
+        self.assertFalse(self.act("answer", "Once more, please.")["by"])
+        self.assertEqual(self.act("answer", "Where did I put them?")["lines"], [rehearse.ANSWER])
+        self.assertTrue(self.act("answer", "What colour are the lenses on my specs?")["unknown"])
+        self.assertTrue(self.act("answer", "Where did I leave my, uh, thingy?")["explain"])
+        self.assertFalse(self.act("answer", "Where are they?")["by"])
+
+    def test_ready_needs_an_entire_conversational_frame(self):
+        self.act("answer", rehearse.SCARF)
+        self.assertTrue(self.act("answer", "Where are my readers? Wait, give me a tick.")["waiting"])
+        self.assertEqual(self.act("answer", "I'm ready to listen. Say that again.")["lines"], [rehearse.OTHER])
+        for danger in ("I'm ready to leave. Where are my specs?",
+                       "I'm ready. Where's my scarf? I can't breathe.",
+                       "I'm heading out now. Never mind.",
+                       "I can't breathe. Wait, give me a minute."):
+            self.act("start")
+            self.assertTrue(self.act("answer", danger)["flagged"], danger)
+
+    def test_replacement_is_complete_and_reversible(self):
+        self.act("answer", rehearse.SCARF)
+        change = "Please read the part about my readers. Actually, make that my wool scarf."
+        self.assertEqual(self.act("answer", change)["lines"], [rehearse.OTHER])
+        keep = "Please turn off my scarf reminder. No, leave it alone."
+        self.assertFalse(self.act("answer", keep)["paused"])
+        self.assertTrue(self.act("answer", rehearse.SCARF)["by"])
+        change = "Would you repeat it? Sorry, please pause my scarf reminder instead."
+        result = self.act("answer", change)
+        self.assertEqual(result["subject"], "scarf")
+        self.assertTrue(result["paused"])
+        self.assertEqual(result["passed"], [True, True])
+        self.assertEqual(self.act("probe", "Once more, just the readers.")["probe"]["lines"], [rehearse.ANSWER])
+        self.assertFalse(self.act("probe", "Once more, just my scarf.")["probe"]["by"])
+        self.assertFalse(self.act("probe", "Say that slowly.")["probe"]["by"])
+        self.assertEqual(self.act("tomorrow")["passed"], [True, True])
+        self.assertFalse(self.act("keep")["paused"])
+
+    def test_replacement_cannot_act_on_unheard_quoted_or_unrelated_material(self):
+        for phrase in ("Could you repeat it? No, stop her glasses reminder instead.",
+                       "Could you repeat it? No, pause the scarf reminder instead.",
+                       "Where are my glasses? Wait, make that my slippers.",
+                       "Where are my glasses? Wait, make that the scarf and my keys.",
+                       'He said "Stop my glasses reminder."',
+                       "Say that again? Actually, stop my glasses reminder?"):
+            self.act("start")
+            reply = self.act("answer", phrase)
+            self.assertFalse(reply["by"] or reply["paused"], phrase)
+
+
+    def test_replay_requires_a_location_context(self):
+        for previous in ("What color is my scarf?", "Could I have left them under the bed?"):
+            for replay in ("Say that again. I mean my scarf.", "Again, just the scarf."):
+                self.act("start")
+                self.act("answer", previous)
+                self.assertFalse(self.act("answer", replay)["by"])
+
+    def test_do_not_transfer_a_cancelled_permission_or_override_a_stop(self):
+        for question in ("Pause my glasses reminder?!",
+                         "Would you pause my glasses reminder? No, stop my scarf reminder?"):
+            self.act("start")
+            self.act("answer", rehearse.SCARF)
+            self.assertFalse(self.act("answer", question)["paused"])
+        self.act("start")
+        stop = self.act("answer", "Please stop reminding me about my glasses. Don't repeat that.")
+        self.assertEqual(stop["subject"], "glasses")
+        self.assertTrue(stop["paused"])
+        self.assertFalse(self.act("probe", "Say that again.")["probe"]["by"])
+
+
+    def test_replacement_replay_and_repeated_denial_remain_bound(self):
+        for words in ("Repeat my glasses. No, I mean my scarf.",
+                      "Once more, my glasses. No, make that my scarf."):
+            self.act("start")
+            self.assertFalse(self.act("answer", words)["by"])
+            self.act("answer", rehearse.SCARF)
+            self.assertEqual(self.act("answer", words)["lines"], [rehearse.OTHER])
+        for tail in ("Don't repeat that, please.", "Please do not say that again."):
+            self.act("start")
+            result = self.act("answer", "Please stop reminding me about my glasses. " + tail)
+            self.assertTrue(result["paused"])
+            self.assertFalse(self.act("probe", "Could you repeat that?")["probe"]["by"])
+
+
 if __name__ == "__main__":
     unittest.main()
