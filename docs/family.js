@@ -138,18 +138,19 @@
         make("p", v.day + " morning. Tom picks Joan up at " + v.pickup + ". The visit is at " + v.time + ".", "small"));
     } else {
       content.append(make("h2", last ? "Joan’s question" : "Ask as Joan"),
-        make("p", last ? "“" + last.said + "”" : "Try the keys, then correct the answer as Ruth.", "small"));
+        make("p", last ? "“" + last.said + "”" : "Ask where the keys are. The saved answer is wrong, so tell the phone to stop.", "small"));
     }
     if (last) {
       if (visit) content.append(make("p", "“" + last.said + "”", "small"));
       const held = last.by && !state.answers.some(x => x.edition === last.by.edition);
       const msg = held ? "This answer is off. The phone won’t repeat it." : last.reply.join(" ");
       content.append(make("p", msg, "result"));
+      if (!visit && !held && last.by && /red bowl/.test(msg)) content.append(make("p", "You’re Joan. You look, and the bowl is empty.", "prompt"));
       if (last.woke) content.append(make("p", "Flagged for the family now. This is a simulation. Nobody was contacted.", "warning"));
       const actions = make("div", "", "actions");
       if (!held) offerVoice(last.reply, actions);
       const canPause = last.by && state.pauses.find(x => x.edition === last.by.edition);
-      if (canPause) actions.append(button("Pause & review →", () => send("pause", {edition:canPause.edition}), "other"));
+      if (canPause) actions.append(button("That’s wrong. Stop saying it.", () => send("pause", {edition:canPause.edition}), "main"));
       const pending = state.reviews.findIndex(x => x.review ? x.review === (last.review || last.by?.edition) : x.question === last.said);
       if (!visit && pending >= 0) actions.append(button("Review as Ruth →", () => choose("review", pending), "other"));
       if (visit && state.ended) {

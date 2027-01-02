@@ -99,3 +99,4 @@ html[data-colours="strong"] { --rule: #111; }
   .send input { width: 100%; }
   .main, .other { padding-inline: .8rem; }
 }
+.prompt { margin-top: .8rem; font-weight: 650; }

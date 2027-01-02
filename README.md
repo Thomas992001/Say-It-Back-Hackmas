@@ -10,7 +10,7 @@ Say It Back uses a shared family plan to answer questions like “Who’s pickin
 
 ## Try it in your own words
 
-**Family app.** Tap **Where are my keys?** and **Pause & review**. Write a different answer, preview three nights and approve it. Joan asks again. You can also change her appointment with **Edit plan** and try saying the pickup time instead of the visit time.
+**Family app.** Tap **Where are my keys?** and **That’s wrong. Stop saying it.** Write a different answer, preview three nights and approve it. Joan asks again. You can also change her appointment with **Edit plan** and try saying the pickup time instead of the visit time.
 
 **Live Claude.** Joan has checked the kitchen drawer twice. Her phone still says her glasses are there.
 
