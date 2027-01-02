@@ -100,3 +100,5 @@ html[data-colours="strong"] { --rule: #111; }
   .main, .other { padding-inline: .8rem; }
 }
 .prompt { margin-top: .8rem; font-weight: 650; }
+#live { display: grid; place-content: center; min-height: 2.9rem; padding: .45rem .8rem; text-align: center; font-weight: 650; text-underline-offset: .25em; color: var(--ink); }
+@media (max-width: 34rem) { .modes { flex-wrap: wrap; } #live { flex: 1 0 100%; grid-column: 1 / -1; } }

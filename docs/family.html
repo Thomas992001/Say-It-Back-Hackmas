@@ -9,7 +9,7 @@
 <title>Say It Back · Family app</title>
 <link rel="icon" href="moon.svg">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="family.css?v=2">
+<link rel="stylesheet" href="family.css?v=3">
 <script src="ease.js"></script>
 <script src="people.js" defer></script>
 <script src="family.js?v=2" defer></script>
@@ -55,6 +55,7 @@
       <button type="button" data-mode="ask" aria-pressed="true" disabled>Ask</button>
       <button type="button" data-mode="change" aria-pressed="false" disabled>Say it back</button>
       <button type="button" data-mode="review" aria-pressed="false" disabled>Family<span id="count"></span></button>
+      <a id="live" href="https://joan--say-it-back--default--thomas-koh.sprites.app/" target="_blank" rel="noopener noreferrer">Live Claude ↗</a>
     </div>
     <div id="content">
       <p id="loading" role="status">Opening Joan’s family book…</p>
@@ -66,8 +67,7 @@
   </section>
 </main>
 <footer>
-  <p>Browser rules · Fictional English only. Changes stay in this tab. No real calls or alerts.</p>
-  <a href="https://joan--say-it-back--default--thomas-koh.sprites.app/" target="_blank" rel="noopener noreferrer">Try live Claude ↗</a>
+  <p>The first three tabs use local rules. Live Claude runs on a Fly.io Sprite. Fictional English only. No real calls or alerts.</p>
 </footer>
 <dialog id="editor" aria-labelledby="edit-title">
   <form id="schedule" autocomplete="off">
