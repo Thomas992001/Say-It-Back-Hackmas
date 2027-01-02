@@ -69,7 +69,6 @@ details:not(#ease) p { max-width: 46rem; margin: .2rem 0 .9rem; }
 .film video { aspect-ratio: 1280 / 900; border-radius: 1.8rem; background: var(--night); }
 .film p:not(.when) { margin-top: .9rem; font-size: 1.1rem; }
 .film button { margin-top: 1.4rem; }
-footer h2 { font-size: 2rem; }
 .foot { display: flex; flex-wrap: wrap; gap: .4rem 1.8rem; margin-top: 1.6rem; } .foot span { margin-right: auto; }
 .foot a { display: inline-block; padding: .6rem 0; }
 
@@ -116,6 +115,7 @@ input#words, input#custom { font: inherit; letter-spacing: 0; margin: 0; width: 
 @container (min-width: 58rem) { .side { width: auto; max-width: calc(26 * var(--u)); display: flex; flex-wrap: wrap; justify-content: flex-end; } .side p { text-align: right; } }
 @container (max-width: 57.99rem) {
   .brand { font-size: 1.25rem; }
+  header nav { flex-basis: auto; }
   body.lights { --r: calc(120cqw + 30rem); animation-name: none; }
   #hook h1 + p { font-size: 1.15rem; max-width: none; margin-top: .5rem; } #hook .huge { max-width: none; }
   .speaking { min-height: 0; }

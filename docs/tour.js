@@ -94,9 +94,9 @@ function start() {
   scene(1, "Wednesday, 3:10 a.m.", "The drawer is empty.");
   add("p", "Joan", "label");
   add("p", "“Where are my glasses?”", "quote");
-  add("p", "Her phone, in Ruth’s words", "label");
+  add("p", "Her phone", "label");
   answer("drawer");
-  add("p", "You’ve checked twice. As Joan, what would you tell the phone?", "prompt");
+  add("p", "You’re Joan. You’ve looked twice. What now?", "prompt");
   action("pause", "Pause the drawer answer", () => check(true));
   action("keep", "Keep saying it", () => check(false), "other");
 }
@@ -104,36 +104,30 @@ function start() {
 function check(paused) {
   story.paused = paused;
   scene(2, "Wednesday, 3:11 a.m.", "Joan asks again.");
-  add("p", paused ? "Glasses paused. Ruth can check later" : "Glasses kept. No check requested", "label");
   add("p", "“Where are my spectacles?”", "quote");
   answer(paused ? "withheld" : "drawer");
   add("p", "“Where is my scarf?”", "quote");
   answer("scarf");
   action("morning", "Open Ruth’s morning brief", morning);
-  action("history", "See the earlier Sprite restart test", openProof, "link").setAttribute("aria-haspopup", "dialog");
 }
 
 function morning() {
   scene(3, "Wednesday, 8:00 a.m.", "Ruth’s morning brief.", "ruth");
   if (!story.paused) {
-    add("p", "No checks pending", "label");
     add("p", "Joan kept the answer.", "quote");
-    add("p", "Her daughter Ruth has no correction to review. The phone can still repeat the old location.", "prompt");
+    add("p", "Ruth has nothing to check. The phone keeps saying the drawer.", "prompt");
     action("unchanged", "Go to the next night", nextNight);
     action("retry", "Try pausing it instead", start, "other");
     return;
   }
-  add("p", "1 check pending, glasses", "label");
   add("p", "Joan paused the drawer answer.", "quote");
-  add("p", "You’re Ruth, her daughter. You think you saw the glasses in the study. Should the phone say that yet?", "prompt");
+  add("p", "You’re her daughter Ruth. You think they’re in the study.", "prompt");
   action("verify", "Check the study first", () => {
     story.checked = true;
     scene(3, "Wednesday, 8:05 a.m.", "There they are.", "ruth");
-    add("p", "Ruth found them. Draft only", "label");
     add("p", "On the desk, by Ruth’s notes.", "quote");
-    add("p", "Preview for the next night", "label");
+    add("p", "What the phone would say", "label");
     answer("study");
-    add("p", "The old answer stays paused.", "prompt");
     action("approve", "Approve the study answer", () => {
       story.approved = true;
       nextNight();
@@ -149,7 +143,7 @@ function glassesReply() {
 
 function nextNight() {
   scene(4, "Thursday, 3:10 a.m.", "One night later.");
-  add("p", "Joan’s phone. Ask both questions", "label");
+  add("p", "Ask both questions", "label");
   let remaining = 2;
   for (const [id, question, key] of [
     ["glasses", "Where are my glasses?", glassesReply()],
@@ -166,8 +160,8 @@ function nextNight() {
       asked.setAttribute("aria-label", question + " " + replies[key]);
       asked.focus();
       if (--remaining === 0) {
-        add("p", story.approved ? "The new answer works. The drawer answer stays paused." :
-          story.paused ? "Still paused. Time alone changes nothing." : "Still repeating the drawer answer.", "prompt");
+        add("p", story.approved ? "The new answer works." :
+          story.paused ? "Still paused." : "Still repeating the drawer answer.", "prompt");
         action("change", "Try an appointment change", appointment);
       }
     }, "other", row);
@@ -186,7 +180,7 @@ function appointment() {
   const last = story.attempts.at(-1);
   add("p", last ? "Still unconfirmed" : "Her phone, about the eye clinic", "label");
   add("p", last ? options[last][1] : "“Your visit moved from Thursday to Friday at 10 a.m. Tom picks you up at 9:15.”", "quote");
-  add("p", last ? "Try another reply or leave this for Ruth." : "What does Joan say back?", "prompt");
+  add("p", last ? "Try another reply." : "What does Joan say back?", "prompt");
   for (const [key, [line]] of Object.entries(options)) {
     if (story.attempts.includes(key)) continue;
     action(key, "“" + line + "”", () => {

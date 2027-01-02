@@ -13,11 +13,11 @@
 <meta property="og:image" content="https://thomas992001.github.io/Say-It-Back-Hackmas/cover.png">
 <link rel="icon" href="moon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="page.css?v=21">
+<link rel="stylesheet" href="page.css?v=22">
 <script src="ease.js"></script>
 <script src="people.js" defer></script>
 <script src="scene.js" defer></script>
-<script src="page.js?v=28" defer></script>
+<script src="page.js?v=29" defer></script>
 </head>
 <body data-kind="night" class="idle lights">
 <a class="skip" href="#family">Skip to the family app</a>
@@ -38,7 +38,7 @@
 <label><input type="radio" name="movement" value="off"> Off</label></fieldset>
 </div>
 </details>
-<nav aria-label="Explore"><a id="tour" href="tour.html">90s tour</a><a href="#test">Sprite test</a><a href="#film">Video</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Code</a></nav>
+<nav aria-label="Explore"><a id="tour" href="tour.html">90s tour</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Code</a></nav>
 </header>
 <main id="main">
 <!-- One circle of light. It reaches Joan, and stops before Ruth. -->
@@ -61,35 +61,21 @@
 <div id="ruth"><div><h2>Her daughter, Ruth</h2><p>She can review a question and try a correction before Joan hears it.</p></div><div id="ruth-near" aria-hidden="true"></div></div>
 </section>
 <section id="test" class="band compare" aria-labelledby="compare-title">
-<p class="when">Earlier private Fly Sprite test, 1 January 2027, text only</p>
 <h2 id="compare-title">Same question. Two decisions.</h2>
-<p>In two separate calls, Joan asked, “Where are my spectacles?” Both times she heard “kitchen drawer.” She took a moment to check. Only her third turn changed.</p>
+<p>Joan asked for her spectacles in two calls on a Fly Sprite. We restarted it cold, then asked again. It kept what she had decided.</p>
 <div class="branches">
-<article><span class="lamp" aria-hidden="true"></span><p class="when">Kept. 5.50 s from cold</p><h3>“No. I don’t want you to stop saying that.”</h3>
+<article><span class="lamp" aria-hidden="true"></span><h3>“No. I don’t want you to stop saying that.”</h3>
 <p class="bubble">“Your glasses are in the kitchen drawer.”</p></article>
-<article><span class="lamp off" aria-hidden="true"></span><p class="when">Paused. 7.22 s from cold</p><h3>“The kitchen drawer is empty. Please stop saying that.”</h3>
+<article><span class="lamp off" aria-hidden="true"></span><h3>“The kitchen drawer is empty. Please stop saying that.”</h3>
 <p class="bubble">“I don’t know that one. I’ll ask Ruth.”</p></article>
 </div>
-<p>We stopped the Sprite after each decision. When we asked the same question again, each call recovered its own three turns. Both still placed her scarf on the blue chair.</p>
-<p>Claude interpreted the words through the Anthropic Sprites connector. The phone chose from approved replies. The times include the network and model. Local rules matched all ten replies. Nobody received a call.</p>
-<a class="other" href="sprite-pair.json">Inspect both calls and the rules comparison</a>
-<details><summary>Check the version and earlier tests</summary><p>We checked 36 files against <a href="https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/b54611d64428132c4568338df1c1c4fbe4d44054">the measured build b54611d</a>. These records cover two fixed text calls. You can also read the <a href="timelines.json">local process test</a> and two earlier, single-decision Sprite trials, <a href="field1.json">run one</a> and <a href="field2.json">run two</a>.</p></details>
-</section>
-<section class="band day film" id="film" aria-labelledby="film-heading">
-<video controls playsinline preload="none" poster="poster.jpg" aria-label="23-second recording with captions of the fictional bedroom phone" src="phone.mp4"><a href="phone.mp4">Download the short film</a></video>
-<div><p class="when">The voice test, 23 seconds</p>
-<h2 id="film-heading">Hear Joan push back.</h2>
-<p>In this earlier local recording, synthetic speech plays Joan. Deepgram transcribes her objection and Claude helps interpret it. Captions are built in.</p>
-<button type="button" id="again" class="main">Try the call yourself</button></div>
+<details><summary>How we tested this</summary><p>An earlier private build, 1 January 2027, text only. Claude read Joan’s words through the Anthropic Sprites connector. Each call recovered its own three turns. The replies took 5.50 s and 7.22 s from cold, including the network and model. Local rules matched all ten replies. Nobody received a call.</p><p><a href="sprite-pair.json">Both calls</a>, <a href="https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/b54611d64428132c4568338df1c1c4fbe4d44054">the measured build</a>, <a href="timelines.json">local process test</a>, earlier trials <a href="field1.json">one</a> and <a href="field2.json">two</a>.</p></details>
 </section>
 </main>
 <footer class="band under">
-<h2>Behind the phone</h2>
-<p class="alternate"><button type="button" class="other" id="start">Practice with browser rules</button> <a class="other" href="decision.html">Replay two calls</a></p>
-<details id="privacy"><summary>What happens to my words?</summary><p>The live call is optional. Use invented English only. After you agree, your text and recent turns go to Fly.io and Anthropic. The app keeps the conversation in memory and a separate usage total on disk. No microphone, contacts or real calls. Provider policies still apply.</p><p>The tour uses scripted choices. They stay in this page until you restart or reload it. You don’t need to type or speak.</p><p>The separate practice call uses Python rules in your browser. Typed words stay in that tab. Resetting ends the worker and clears the display. There’s no account, analytics script or contact list. GitHub Pages serves the files and receives normal page requests. Use invented details only.</p><p>The optional microphone in practice uses your browser’s recognition service. It may send audio to its provider. You can decline and type or use the example. The recorded replies are synthetic. No real person is called, messaged or monitored.</p></details>
-<details><summary>Where does the AI run?</summary><p>Live Claude uses Opus 5.6 via the Anthropic connector on a Fly.io Sprite. Each fictional call lasts up to eight minutes or 12 questions. Try stopping the glasses answer while asking for the scarf. A separate button is required to restore an answer. The next night is simulated. If the shared budget runs out, the tour and replays still work.</p><p>In the earlier private Fly.io Sprite test, Claude interpreted Joan’s text through a connector. The phone checked which saved answers she still allowed. A diary on the Sprite let the phone recover each conversation after a cold stop.</p><p>The tour, browser practice and recorded replays run without a live model. The two Sprite calls tested the glasses and scarf only. The morning review and appointment in the tour are fictional choices. The filmed local voice test is separate.</p><a href="sprite-pair.json">Read the two Sprite calls</a></details>
-<details><summary>Who is this for?</summary><p>Older adults and families who share everyday plans. The family app uses the project’s Python rules in this tab. It simulates time and family messages. The separate live Claude call covers glasses and scarf. Use fictional English only.</p><p>Joan and Ruth are fictional. We haven’t tested it with older adults. It can miss an objection or misunderstand speech. It cannot provide medical advice or get emergency help.</p></details>
-<p class="foot"><span>Say It Back · Fly.io Hack-mas</span><a href="runtime/NOTICES.txt">Runtime notices</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Source code</a></p>
+<details id="privacy"><summary>What happens to my words?</summary><p>In the live call, your text and recent turns go to Fly.io and Anthropic after you agree. The app keeps the conversation in memory and a separate usage total on disk. The family app, the tour and the practice call stay in your browser. If you choose the microphone in practice, your browser may send audio to its speech service. No account, contacts or real calls.</p></details>
+<details><summary>More to try</summary><p><a href="decision.html">Replay two recorded Claude calls</a></p><p><a href="phone.mp4">Watch an earlier 23-second voice test with Deepgram</a></p><p><button type="button" class="other" id="start">Practice without AI</button></p></details>
+<p class="foot"><span>A prototype with fictional people. Not tested with older adults. No medical or emergency help.</span><a href="runtime/NOTICES.txt">Notices</a></p>
 </footer>
 <dialog id="phone" aria-labelledby="title">
 <div class="bar"><p class="brand">Joan’s phone</p><button type="button" class="other" id="close">End &amp; clear</button></div>

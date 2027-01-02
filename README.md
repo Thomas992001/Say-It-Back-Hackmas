@@ -114,7 +114,7 @@ In **See how it decided**, inspect the words the phone heard, what it understood
 
 - **Reading.** Choose among three text sizes, stronger contrast and reduced motion. In the full app, select slow speech, slower speech or words only. You can also type.
 - **Time to speak.** With the full app’s Deepgram microphone path configured, choose a pause of about two seconds, six seconds or a second button press to finish. Recording stops after at most one minute. Browser speech recognition has its own timing.
-- **Browser practice.** [Open the demo home page](https://thomas992001.github.io/Say-It-Back-Hackmas/) and choose **Practice with browser rules**. Challenge an answer by typing or using the optional microphone. Undo a choice, ask a follow-up or compare two answers on a simulated next night. The decision logic runs in your tab. Your browser may send speech to its recognition provider.
+- **Browser practice.** [Open the demo home page](https://thomas992001.github.io/Say-It-Back-Hackmas/) and choose **More to try → Practice without AI**. Challenge an answer by typing or using the optional microphone. Undo a choice, ask a follow-up or compare two answers on a simulated next night. The decision logic runs in your tab. Your browser may send speech to its recognition provider.
 
 [Accessibility controls](web/index.html) · [Voice input](web/app.js) · [Captioned speech recording](docs/phone.mp4)
 
@@ -228,7 +228,7 @@ The local demo uses rules and keeps its state in memory. If it misses a spoken o
 
 For browser practice, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [port 8000](http://127.0.0.1:8000/). Pyodide runs the [Python adapter](docs/rehearse.py) inside a worker. The runtime is served from the same origin. See [runtime sources and notices](docs/runtime/NOTICES.txt). After changing the Python core, regenerate the browser copy with `python tools/build_rules.py`.
 
-1. Open the local static home page and select **Practice with browser rules**. The phone says Joan’s glasses are in the kitchen drawer. Interrupt it in your own words. The microphone is optional.
+1. Open the local static home page and select **More to try → Practice without AI**. The phone says Joan’s glasses are in the kitchen drawer. Interrupt it in your own words. The microphone is optional.
 2. The phone tries *spectacles* and *scarf*. A successful objection blocks the first answer and leaves the second alone. Review the preview, undo it if needed, then choose **Yes, ask tomorrow** to run both checks on a fresh call. **Ask your own** accepts unscripted follow-ups on either night. You can challenge another answer there without changing the comparison behind it.
 3. End the call and start over. Ask “Where is my scarf?”, choose **Say more**, then say “There’s nothing on the chair.” The phone should leave the glasses answer active. An unrecognised objection is a miss. The interface shows both checks before claiming success.
 4. Try the opposite decision. Ask the phone to keep the answer. If it is unsure, choose **Keep it** or **Pause it**, or use **Say more**. A button choice is labelled separately from speech.

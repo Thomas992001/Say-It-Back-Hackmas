@@ -1,7 +1,7 @@
 /* The tour. On the left, the app's bedroom and its one circle of light. On the right, what you can do about it. */
 a { color: inherit; text-underline-offset: .25em; }
 .brand { font-size: 1.35rem; font-weight: 700; letter-spacing: -.022em; text-decoration: none; }
-.mode { font-weight: 600; margin-right: auto; }
+.brand { margin-right: auto; }
 #reset { background: none; border: 0; padding: .6rem 0; min-height: 2.9rem; }
 #reset:hover, .brand:hover { text-decoration: underline; text-underline-offset: .4rem; }
 
@@ -77,7 +77,6 @@ dialog h2 { font-size: 2rem; } dialog > p { margin-top: .7rem; } dialog dl { mar
   .quote { font-size: 1.4rem; margin-bottom: .6rem; } .prompt { font-size: 1.05rem; margin: .7rem 0; } .answer { padding: .55rem .9rem; margin-bottom: .8rem; min-height: 3.2rem; font-size: 1.05rem; }
   .recap dd { font-size: 1.02rem; margin-bottom: .5rem; }
 }
-@container (max-width: 21rem) { .progress li { font-size: 0; } .progress li[aria-current] { font-size: .84rem; white-space: nowrap; } .mode { flex-basis: auto; } .answer { flex-wrap: wrap; } }
+@container (max-width: 21rem) { .progress li { font-size: 0; } .progress li[aria-current] { font-size: .84rem; white-space: nowrap; } .answer { flex-wrap: wrap; } }
 html[data-colours="strong"] .answer .link { color: #ffe08a; }
-@container (max-width: 26rem) { .mode { display: none; } .brand { margin-right: auto; } }
 @media (forced-colors: active) { #bulb, .progress li::before { forced-color-adjust: none; } .answer, dialog { border: 2px solid CanvasText; } .speaking > * { background: Canvas; width: fit-content; } }

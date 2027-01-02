@@ -92,7 +92,6 @@ function ask(data) {
 }
 function start() {
   clearCall();
-  el("film").querySelector("video").pause();
   if (!phone.open) phone.showModal();
   for (const [text,key] of recordings) {
     if (!clips.has(text)) clips.set(text,new Audio("voice/" + key + ".mp3"));
@@ -289,7 +288,7 @@ function requestVoice() {
   try { ear.start(); } catch { failed(); }
 }
 function restart() { el("turn").querySelector(".line").hidden = false; start(); }
-for (const id of ["start","again","reset"]) el(id).onclick = restart;
+for (const id of ["start","reset"]) el(id).onclick = restart;
 el("close").onclick = () => { clearCall(); phone.close(); };
 phone.onclose = () => { if (!phone.open) clearCall(); };
 el("real").onclick = () => { clearCall(); phone.close(); };

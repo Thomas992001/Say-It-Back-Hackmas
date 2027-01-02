@@ -53,12 +53,10 @@
       <button id="leave" type="button" class="other" hidden>Leave this call</button>
       <div id="consent" hidden>
         <h2>Try a fictional call.</h2>
-        <p>Each new call shows where Joan’s glasses are. Pauses from earlier calls don’t carry over.</p>
         <p id="local-terms">Use invented English text only. Each message and recent conversation go to Anthropic. This computer’s Claude account pays for requests. No microphone or dialing.</p>
         <div id="terms" hidden>
           <strong>Fictional English only. No personal details.</strong>
-          <p>By starting, you agree to send your messages and recent turns to Fly.io and Anthropic. This app keeps the call in memory, with no saved chat log.</p>
-          <p>No microphone or dialing. Opus 5.6 has a shared limit. End &amp; clear closes this call.</p>
+          <p>By starting, you agree to send your messages and recent turns to Fly.io and Anthropic. No saved chat log, microphone or dialing. The demo has a shared limit.</p>
         </div>
         <button type="button" id="start" class="main">Start with Claude</button>
       </div>
@@ -105,13 +103,13 @@
           </div>
           <p id="remaining" hidden></p>
           <button type="button" id="night" class="other">Try the next night</button>
-          <p><small>Silencing this reply leaves reminders on their current settings. Pausing an answer carries over to the next night. Ask to restore it and confirm to bring it back.</small></p>
+          <p><small>A pause lasts into the next night. Ask to restore it, then confirm.</small></p>
         </form>
       </div>
     </div>
   </section>
   <aside>
-    <p><span class="sample">Highlighted words</span> show the part of Joan’s message that Claude used. The phone checks whether the saved answer is still allowed.</p>
+    <p><span class="sample">Highlighted words</span> are what Claude acted on.</p>
     <p id="origin">The voice clips are synthetic.</p>
   </aside>
 </main>

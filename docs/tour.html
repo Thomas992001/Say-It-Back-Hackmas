@@ -19,7 +19,6 @@
 <a class="skip" href="#panel">Skip to the choices</a>
 <header>
 <a class="brand" href="index.html">Say It Back</a>
-<span class="mode">Offline tour</span>
 <details id="ease">
 <summary>Easier to see</summary>
 <div class="choices">
@@ -44,7 +43,7 @@
 <div class="layer dim" aria-hidden="true"></div>
 <div class="layer lit" aria-hidden="true"></div>
 <div class="speaking">
-<p class="clock"><span id="step"></span> <span id="clock"></span></p>
+<p class="clock"><span id="step" class="sr"></span> <span id="clock"></span></p>
 <h1 class="huge" tabindex="-1" aria-describedby="clock"></h1>
 </div>
 <svg id="bulb" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 20v8m7.500-15v22M24 8v32m7.500-27v22M39 20v8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
@@ -60,15 +59,15 @@
 </ul>
 <noscript>Enable JavaScript for the tour or <a href="index.html#test">read the two recorded outcomes</a>.</noscript>
 <footer>
-  <p>Fictional offline tour. Scripted choices, synthetic clips. No live AI, phone call or cloud test. Reload to clear your choices.</p>
+  <p>Scripted tour with fictional people. No live AI or phone calls.</p>
   <button type="button" class="link" data-proof aria-haspopup="dialog">Earlier Sprite test</button>
 </footer>
 </div>
 </main>
 <dialog id="proof" aria-labelledby="proof-heading">
-  <div class="bar"><p class="label">Archive, 1 January 2027</p><button id="close" type="button" class="other">Close</button></div>
+  <div class="bar"><p class="label">1 January 2027</p><button id="close" type="button" class="other">Close</button></div>
   <h2 id="proof-heading">After a cold restart</h2>
-  <p>Two fictional text calls on one private Fly Sprite. We stopped it before the fourth turn of each call. Both recovered three turns from the diary.</p>
+  <p>Two scripted text calls on a private Fly Sprite. We stopped it before the fourth turn. Both recovered the first three.</p>
   <dl>
     <dt>Kept · 5.50 s</dt>
     <dd>“Your glasses are in the kitchen drawer.”</dd>
@@ -77,9 +76,8 @@
     <dt>Both · Next question</dt>
     <dd>“Your scarf is on the blue chair.”</dd>
   </dl>
-  <p>Times include the network and model. Local rules and Claude gave matching replies on all ten scripted turns.</p>
-  <p>These project records cover earlier build <strong>b54611d</strong> only. They do not test this tour, the current build, Ruth’s review or the appointment.</p>
-  <a class="other" href="sprite-pair.json" target="_blank" rel="noopener noreferrer">Open original records (JSON)</a>
+  <p>Times include the network and model. This was earlier build <strong>b54611d</strong>, not this tour, Ruth’s review or the appointment.</p>
+  <a class="other" href="sprite-pair.json" target="_blank" rel="noopener noreferrer">Open the records</a>
 </dialog>
 </body>
 </html>

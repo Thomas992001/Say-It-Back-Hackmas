@@ -334,7 +334,7 @@
       replayLink.textContent = "Watch the recorded calls on this computer";
     }
     el("mode").textContent = sprite ? "Claude · Live on Fly" : "Live Claude";
-    el("intro").textContent = "Change your mind mid-sentence. Can you stop one answer and still hear the other tomorrow?";
+    el("intro").textContent = "Stop one answer. Can you still get the other tomorrow?";
     el("origin").textContent = (sprite ? "A Fly.io Sprite sends your text to Claude." :
       "Local demonstration · Claude interprets your text.") +
       " Tomorrow is simulated. The voice clips are synthetic.";
@@ -349,8 +349,8 @@
     stage("idle");
   } else {
     el("mode").textContent = "Claude replay";
-    el("intro").textContent = "Follow a recorded text conversation with Claude. Watch which words the phone uses when Joan changes her mind.";
-    el("origin").textContent = "Recorded on a local computer with fictional text. Playback makes no live AI requests. The voice clips are synthetic.";
+    el("intro").textContent = "A recorded conversation with Claude. What happens when Joan changes her mind?";
+    el("origin").textContent = "Recorded with fictional text. No live AI here. Synthetic voices.";
     verdict("Loading the recording…");
     load();
   }
