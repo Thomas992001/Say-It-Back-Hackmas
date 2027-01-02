@@ -60,19 +60,19 @@
           <p class="heard" id="heard" hidden></p>
           <div class="words" id="words"></div>
         </div></div>
-        <button type="button" id="challenge" aria-haspopup="dialog" aria-controls="challenge-call">
-          <svg class="mic-icon" aria-hidden="true" viewBox="0 0 24 24">
-            <rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor"/>
-            <path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <span>Tell the phone it’s wrong</span><small>~30 sec</small>
-        </button>
         <div class="room">
           <button type="button" class="big" id="big" aria-describedby="status"><span id="big-words">Answer</span></button>
         </div>
       </div>
       <p class="status" id="status"></p>
       <div class="side">
+        <button type="button" class="main" id="challenge" aria-haspopup="dialog" aria-controls="challenge-call">
+          <svg class="mic-icon" aria-hidden="true" viewBox="0 0 24 24">
+            <rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor"/>
+            <path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Tell the phone it’s wrong</span>
+        </button>
         <button type="button" class="other" id="fast" hidden>Try three nights</button>
         <button type="button" class="other" id="whole" hidden>Play a whole night</button>
         <a class="other" id="how" href="#turns-title" hidden>See how it decided</a>
@@ -194,7 +194,7 @@
   <div class="challenge-top">
     <svg id="challenge-joan" class="lit" viewBox="357 53 310 310" aria-hidden="true"></svg>
     <p>Joan’s phone<span id="challenge-mode">Fictional call · 3:10 a.m.</span></p>
-    <button type="button" id="challenge-close" autofocus>Close</button>
+    <button type="button" class="other" id="challenge-close" autofocus>Close</button>
   </div>
   <div class="challenge-body">
     <h2 id="challenge-title" tabindex="-1" aria-live="polite"></h2>
@@ -204,7 +204,7 @@
     </div>
     <div id="challenge-controls" hidden>
       <p id="challenge-cue">The drawer is empty. Tell the phone in your own words.</p>
-      <button type="button" id="challenge-mic" aria-describedby="challenge-status" aria-pressed="false">
+      <button type="button" class="main" id="challenge-mic" aria-describedby="challenge-status" aria-pressed="false">
         <span id="challenge-mic-label">Tap to speak</span>
       </button>
       <p id="challenge-status" role="status"></p>
@@ -214,7 +214,7 @@
         <input id="challenge-input" aria-describedby="challenge-data" spellcheck="false" autocomplete="off" maxlength="600" required placeholder="Or type in English">
         <button type="submit" id="challenge-send" class="main">Send</button>
       </form>
-      <button type="button" id="challenge-sample">Use example · “That’s wrong.”</button>
+      <button type="button" class="other" id="challenge-sample">Or just say “That’s wrong.”</button>
     </div>
     <div id="challenge-result" hidden>
       <p id="challenge-said"></p>

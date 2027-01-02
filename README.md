@@ -8,7 +8,7 @@ The film uses fictional voices and recorded interactions. Its closing comparison
 
 > **Private review build.** Open the [90-second tour](docs/tour.html) in a local browser, then try the full app below. The tour uses fictional choices and recorded evidence. The hosted call and GitHub Pages are closed. [Inspect the historical Sprite calls](docs/sprite-pair.json) · [Watch the local voice demo](docs/phone.mp4)
 
-![In a bedroom at 3:10 a.m., Joan checks an empty drawer next to her phone.](docs/cover.png)
+![At 3:10 a.m. Joan reaches for the round phone by her bed. A circle of light opens around her and stops before her daughter Ruth, who is asleep.](docs/cover.png)
 
 Joan can ask the same question a dozen times at night. Her daughter Ruth is asleep. The bedside agent can patiently repeat a family answer. That becomes a problem when the answer is wrong.
 
@@ -37,6 +37,12 @@ If the phone offers the wrong answer or a change you no longer want, choose **No
 Only enter made-up details. In the hosted version, once you agree, Fly.io and Anthropic process your text and recent turns. No microphone, account, contact list or dialing. Voice clips are synthetic. The [public service](showcase/public.py) runs separately from the private phone on the same Sprite, with no routes to its diary or management tools. The connector supplies the model credential outside the app. Call state lives in memory. The [usage ledger](showcase/allowance.py) stores aggregate charges and outstanding reservations. Provider processing and retention policies still apply.
 
 Offline checks for the hosted listener are in `python -B tools/check_reader.py` and `python -B tools/check_public.py`.
+
+## One circle of light
+
+Joan presses the phone and a circle of light opens around her. It stops before Ruth's bed, so Ruth can sleep. Only danger, or Joan asking for her, lets the light reach Ruth. Every answer is a lamp. A paused answer is a lamp that is out, with the word **paused** beside it, and Ruth has to confirm a new answer before it is lit again.
+
+The phone, the home page, the tour and the recorded calls share the same `style.css`, `people.js` and `ease.js`. Edit them in `web/`, then copy them to `docs/`. `tests/test_same_design.py` fails if the copies differ. All of them offer three letter sizes, strong colours and no movement under **Easier to see**. No older person has tested the design yet.
 
 ## Which words counted?
 

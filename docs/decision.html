@@ -3,36 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#22162f">
+<meta name="theme-color" content="#32091d">
 <meta name="referrer" content="no-referrer">
 <meta name="sprite-demo" content="__SPRITE_DEMO__">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; media-src 'self'; style-src 'self'">
 <title>Say It Back · Joan gets the last word</title>
 <link rel="icon" href="moon.svg">
+<link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="decision.css">
+<script src="ease.js"></script>
 <script defer src="decision.js"></script>
 </head>
-<body>
+<body data-kind="night">
+<a class="skip" href="#phone">Skip to Joan’s phone</a>
 <header>
-  <a class="brand" href="./"><img src="moon.svg" width="36" height="36" alt="">Say It Back</a>
-  <span id="mode">Joan’s phone</span>
+<a class="brand" href="./">Say It Back</a>
+<span id="mode">Joan’s phone</span>
+<details id="ease">
+<summary>Easier to see</summary>
+<div class="choices">
+<fieldset><legend>Letters</legend>
+<label><input type="radio" name="text" value="normal" checked> Big</label>
+<label><input type="radio" name="text" value="bigger"> Bigger</label>
+<label><input type="radio" name="text" value="biggest"> Biggest</label></fieldset>
+<fieldset><legend>Colours</legend>
+<label><input type="radio" name="colours" value="soft" checked> Soft</label>
+<label><input type="radio" name="colours" value="strong"> Strong</label></fieldset>
+<fieldset><legend>Movement</legend>
+<label><input type="radio" name="movement" value="on" checked> On</label>
+<label><input type="radio" name="movement" value="off"> Off</label></fieldset>
+</div>
+</details>
 </header>
 <main>
   <section id="story">
-    <h1>Joan gets the <em>last word.</em></h1>
+    <h1 class="huge">Joan gets the last word.</h1>
     <p id="intro">See which words count when Joan changes her mind.</p>
     <div id="choose" hidden>
       <label for="scene">Choose a conversation</label>
       <select id="scene"></select>
     </div>
   </section>
-  <section id="phone" aria-label="Joan’s phone" data-stage="loading">
-    <div id="bar"><strong>Joan’s phone</strong><span id="turn"></span><button type="button" id="end" hidden>End &amp; clear</button></div>
+  <section id="phone" tabindex="-1" aria-label="Joan’s phone" data-stage="loading">
+    <div id="bar"><strong>Joan’s phone</strong><span id="turn"></span><button type="button" id="end" class="other" hidden>End &amp; clear</button></div>
     <div id="panel">
       <noscript>Enable JavaScript to view the conversation.</noscript>
       <p id="status" role="status"></p>
-      <p id="fallback" hidden><a href="https://thomas992001.github.io/Say-It-Back-Hackmas/decision.html">Watch the recorded Claude calls on GitHub Pages →</a></p>
-      <button id="leave" type="button" hidden>Leave this call</button>
+      <p id="fallback" hidden><a href="https://thomas992001.github.io/Say-It-Back-Hackmas/decision.html">Watch the recorded Claude calls on GitHub Pages</a></p>
+      <button id="leave" type="button" class="other" hidden>Leave this call</button>
       <div id="consent" hidden>
         <h2>Try a fictional call.</h2>
         <p>Each new call shows where Joan’s glasses are. Pauses from earlier calls don’t carry over.</p>
@@ -42,7 +60,7 @@
           <p>By starting, you agree to send your messages and recent turns to Fly.io and Anthropic. This app keeps the call in memory, with no saved chat log.</p>
           <p>No microphone or dialing. The demo has a limited budget. End &amp; clear lets you leave.</p>
         </div>
-        <button type="button" id="start" class="primary">Start with Claude →</button>
+        <button type="button" id="start" class="main">Start with Claude</button>
       </div>
       <div id="conversation" hidden>
         <div aria-live="polite" aria-atomic="true">
@@ -53,9 +71,9 @@
             <div class="tag">Phone reply</div>
             <p id="reply" dir="auto"></p>
             <div class="row" id="audio" hidden>
-              <button id="play" type="button">▶ Hear reply</button>
-              <button id="slow" type="button">Play slower</button>
-              <button id="stop" type="button" hidden>Stop audio only</button>
+              <button id="play" type="button" class="other">Hear reply</button>
+              <button id="slow" type="button" class="other">Play slower</button>
+              <button id="stop" type="button" class="other" hidden>Stop audio only</button>
             </div>
           </div>
           <div id="states">
@@ -64,29 +82,29 @@
           </div>
         </div>
         <div id="steps" class="row" hidden>
-          <button type="button" id="restart">Start over</button>
-          <button type="button" class="primary" id="next">Next turn →</button>
+          <button type="button" id="restart" class="other">Start over</button>
+          <button type="button" class="main" id="next">Next turn</button>
         </div>
         <form id="ask" hidden autocomplete="off">
           <div id="resolve" hidden>
             <strong id="question"></strong>
             <div>
-              <button type="button" id="resolvePause" class="primary"></button>
-              <button type="button" id="resolveKeep"></button>
+              <button type="button" id="resolvePause" class="main"></button>
+              <button type="button" id="resolveKeep" class="other"></button>
             </div>
           </div>
           <div id="choices" hidden>
-            <button type="button" id="decline">Not now</button>
-            <button type="button" id="reveal" class="primary" hidden></button>
-            <button type="button" id="confirm" hidden></button>
+            <button type="button" id="decline" class="other">Not now</button>
+            <button type="button" id="reveal" class="main" hidden></button>
+            <button type="button" id="confirm" class="other" hidden></button>
           </div>
-          <label for="words">Type for Joan · Fictional English only</label>
+          <label for="words">Type for Joan, in fictional English only</label>
           <div class="row">
             <input id="words" type="text" required maxlength="140" placeholder="Type a question or correction" spellcheck="false" enterkeyhint="send">
-            <button type="submit" class="primary" id="send">Send</button>
+            <button type="submit" class="main" id="send">Send</button>
           </div>
           <p id="remaining" hidden></p>
-          <button type="button" id="night">Try the next night →</button>
+          <button type="button" id="night" class="other">Try the next night</button>
           <p><small>Silencing this reply leaves reminders on their current settings. Pausing an answer carries over to the next night. Ask to restore it and confirm to bring it back.</small></p>
         </form>
       </div>
@@ -97,6 +115,6 @@
     <p id="origin">The voice clips are synthetic.</p>
   </aside>
 </main>
-<footer><a href="./">← Back to Say It Back</a></footer>
+<footer><a href="./">Back to Say It Back</a></footer>
 </body>
 </html>

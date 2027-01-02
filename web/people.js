@@ -69,5 +69,7 @@ const svg = (w, h, inside) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">$
 const RUTH = svg(400, 560, `<g class="asleep">${RUTH_ASLEEP}</g><g class="awake">${RUTH_AWAKE}</g><g class="up">${alcove}${RUTH_UP}</g>`);
 // The same room three times: dark, half lit, lit. The light is a circle cut out of the last two.
 for (const layer of document.querySelectorAll(".layer")) layer.innerHTML = `<div class="joan">${svg(760, 640, JOAN)}</div><div class="ruths">${RUTH}</div>`;
-document.getElementById("ruth-near").innerHTML = RUTH;
-document.getElementById("sun").innerHTML = svg(400, 560, RUTH_UP);
+for (const [id, picture] of [["ruth-near", RUTH], ["sun", svg(400, 560, RUTH_UP)]]) {
+  const spot = document.getElementById(id);
+  if (spot) spot.innerHTML = picture;
+}

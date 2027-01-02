@@ -14,6 +14,7 @@ from .reader import Reader
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 LIFE, QUESTIONS, MAX_CALLS = 480, 12, 40
 FILES = {"decision.html": "text/html; charset=utf-8", "decision.css": "text/css",
+         "style.css": "text/css", "ease.js": "application/javascript",
          "decision.js": "application/javascript", "moon.svg": "image/svg+xml",
          "voice/lines.json": "application/json"}
 FIELDS = {"ask": {"op","token","text"}, "start": {"op"}, "reveal": {"op","token","item"},

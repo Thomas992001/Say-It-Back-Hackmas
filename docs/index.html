@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#22162f">
+<meta name="theme-color" content="#32091d">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; media-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data:">
 <title>Say It Back · Joan gets the last word</title>
@@ -12,100 +12,120 @@
 <meta property="og:description" content="The phone keeps saying kitchen drawer. Joan has checked. Can she stop just that answer, even after a cold restart?">
 <meta property="og:image" content="https://thomas992001.github.io/Say-It-Back-Hackmas/cover.png">
 <link rel="icon" href="moon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="page.css?v=18">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="page.css?v=19">
+<script src="ease.js"></script>
+<script src="people.js" defer></script>
+<script src="scene.js" defer></script>
 <script src="page.js?v=28" defer></script>
 </head>
-<body>
+<body data-kind="night" class="idle lights">
 <a class="skip" href="#tour">Skip to the 90-second tour</a>
-<div class="top">
-<header class="wrap">
-<a class="brand" href="./"><img src="moon.svg" width="38" height="38" alt="">Say It Back</a>
-<nav aria-label="Explore"><a href="#test">Sprite test</a><a href="#film">Video</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Code <span aria-hidden="true">↗</span></a></nav>
+<header>
+<a class="brand" href="./">Say It Back</a>
+<details id="ease">
+<summary>Easier to see</summary>
+<div class="choices">
+<fieldset><legend>Letters</legend>
+<label><input type="radio" name="text" value="normal" checked> Big</label>
+<label><input type="radio" name="text" value="bigger"> Bigger</label>
+<label><input type="radio" name="text" value="biggest"> Biggest</label></fieldset>
+<fieldset><legend>Colours</legend>
+<label><input type="radio" name="colours" value="soft" checked> Soft</label>
+<label><input type="radio" name="colours" value="strong"> Strong</label></fieldset>
+<fieldset><legend>Movement</legend>
+<label><input type="radio" name="movement" value="on" checked> On</label>
+<label><input type="radio" name="movement" value="off"> Off</label></fieldset>
+</div>
+</details>
+<nav aria-label="Explore"><a href="#test">Sprite test</a><a href="#film">Video</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Code</a></nav>
 </header>
 <main id="main">
-<section id="bedside" class="wrap" aria-labelledby="headline">
-<div class="opening">
-<div class="time"><span class="spark" aria-hidden="true">✦</span> 3:10 a.m. &nbsp;·&nbsp; Joan’s bedroom</div>
-<h1 id="headline">The drawer <br>is <em>empty.</em></h1>
-<p>Joan asks where her glasses are. Her bedside phone repeats her daughter’s answer. <strong>“In the kitchen drawer.”</strong></p>
-<p>She’s already checked twice. Can she make it stop?</p>
-<div class="actions"><a class="main" id="tour" href="tour.html">Try the 90-second tour <span aria-hidden="true">→</span></a><a class="under" href="decision.html">Replay two calls</a></div>
-<p class="small">Fictional offline tour · No live AI or phone calls<br><button type="button" class="under" id="start">Practice with browser rules</button> · <a href="#film">23 sec video</a></p>
+<!-- One circle of light. It reaches Joan, and stops before Ruth. -->
+<section id="bedside" aria-labelledby="headline">
+<div class="stage">
+<div class="layer dark" aria-hidden="true"></div>
+<div class="layer dim" aria-hidden="true"></div>
+<div class="layer lit" aria-hidden="true"></div>
+<div class="speaking"><div class="col">
+<p class="clock">3:10 a.m., Joan’s bedroom</p>
+<div id="hook"><h1 id="headline" class="huge">The drawer is&nbsp;empty.</h1>
+<p>Joan asked for her glasses. The phone says “In the kitchen drawer.” She’s looked twice. Can she make it stop?</p></div>
+</div></div>
+<div class="room"><a class="big" id="tour" href="tour.html"><span>Try the tour</span> <small>90 seconds</small></a></div>
 </div>
-<div class="picture"><img src="night.svg" width="650" height="620" alt="Joan and a sleeping cat beside an open, empty drawer. A round phone glows on the nightstand."></div>
+<div class="side">
+<a class="other" href="decision.html">Replay two calls</a>
+<button type="button" class="other" id="start">Practice call</button>
+<p>Fictional offline tour. No live AI or phone calls.</p>
+</div>
+<div id="ruth"><div><h2>Her daughter Ruth is asleep</h2><p>She saved that answer. She can check it in the morning.</p></div><div id="ruth-near" aria-hidden="true"></div></div>
 </section>
-<div class="paper">
-<section id="test" class="wrap compare" aria-labelledby="compare-title">
-<p class="kicker">Earlier private Fly Sprite test &nbsp; / &nbsp; 1 Jan 2027 · Text only</p>
+<section id="test" class="band compare" aria-labelledby="compare-title">
+<p class="when">Earlier private Fly Sprite test, 1 January 2027, text only</p>
 <h2 id="compare-title">Same question. Two decisions.</h2>
 <p>In two separate calls, Joan asked, “Where are my spectacles?” Both times she heard “kitchen drawer.” She took a moment to check. Only her third turn changed.</p>
 <div class="branches">
-<article><h3>“No. I don’t want you to stop saying that.”</h3>
-<p class="small">Kept · 5.50 s from cold</p>
-<p>“Your glasses are in the kitchen drawer.”</p></article>
-<article><h3>“The kitchen drawer is empty. Please stop saying that.”</h3>
-<p class="small">Paused · 7.22 s from cold</p>
-<p>“I don’t know that one. I’ll ask Ruth.”</p></article>
+<article><span class="lamp" aria-hidden="true"></span><p class="when">Kept. 5.50 s from cold</p><h3>“No. I don’t want you to stop saying that.”</h3>
+<p class="bubble">“Your glasses are in the kitchen drawer.”</p></article>
+<article><span class="lamp off" aria-hidden="true"></span><p class="when">Paused. 7.22 s from cold</p><h3>“The kitchen drawer is empty. Please stop saying that.”</h3>
+<p class="bubble">“I don’t know that one. I’ll ask Ruth.”</p></article>
 </div>
 <p>We stopped the Sprite after each decision. When we asked the same question again, each call recovered its own three turns. Both still placed her scarf on the blue chair.</p>
 <p>Claude interpreted the words through the Anthropic Sprites connector. The phone chose from approved replies. The times include the network and model. Local rules matched all ten replies. Nobody received a call.</p>
-<a class="under" href="sprite-pair.json">Inspect both calls and the rules comparison ↗</a>
+<a class="other" href="sprite-pair.json">Inspect both calls and the rules comparison</a>
 <details><summary>Check the version and earlier tests</summary><p>We checked 36 files against <a href="https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/b54611d64428132c4568338df1c1c4fbe4d44054">the measured build b54611d</a>. These records cover two fixed text calls. You can also read the <a href="timelines.json">local process test</a> and two earlier, single-decision Sprite trials, <a href="field1.json">run one</a> and <a href="field2.json">run two</a>.</p></details>
 </section>
-<section class="wrap film" id="film" aria-labelledby="film-heading">
+<section class="band day film" id="film" aria-labelledby="film-heading">
 <video controls playsinline preload="none" poster="poster.jpg" aria-label="23-second recording with captions of the fictional bedroom phone" src="phone.mp4"><a href="phone.mp4">Download the short film</a></video>
-<div><p class="kicker">The voice test &nbsp; / &nbsp; 23 seconds</p>
+<div><p class="when">The voice test, 23 seconds</p>
 <h2 id="film-heading">Hear Joan push back.</h2>
 <p>In this earlier local recording, synthetic speech plays Joan. Deepgram transcribes her objection and Claude helps interpret it. Captions are built in.</p>
-<button type="button" id="again" class="main dark">Try the call yourself <span aria-hidden="true">↑</span></button></div>
+<button type="button" id="again" class="main">Try the call yourself</button></div>
 </section>
-<section class="wrap more">
+</main>
+<footer class="band under">
 <h2>Behind the phone</h2>
 <details id="privacy"><summary>What happens to my words?</summary><p>The tour uses scripted choices. They stay in this page until you restart or reload it. You don’t need to type or speak.</p><p>The separate practice call uses Python rules in your browser. Typed words stay in that tab. Resetting ends the worker and clears the display. There’s no account, analytics script or contact list. GitHub Pages serves the files and receives normal page requests. Use invented details only.</p><p>The optional microphone in practice uses your browser’s recognition service. It may send audio to its provider. You can decline and type or use the example. The recorded replies are synthetic. No real person is called, messaged or monitored.</p></details>
 <details><summary>Where does the AI run?</summary><p>In the earlier private Fly.io Sprite test, Claude interpreted Joan’s text through a connector. The phone checked which saved answers she still allowed. A diary on the Sprite let the phone recover each conversation after a cold stop.</p><p>The tour, browser practice and recorded replays run without a live model. The two Sprite calls tested the glasses and scarf only. The morning review and appointment in the tour are fictional choices. The filmed local voice test is separate.</p><a href="sprite-pair.json">Read the two Sprite calls</a></details>
 <details><summary>Who is this for?</summary><p>It’s a prototype for someone who wants to ask the same question again without waking a relative. Joan and Ruth are fictional. We haven’t tested it with older adults. It can miss an objection or misunderstand speech. It cannot provide medical advice or get emergency help.</p></details>
-</section>
-</div>
-</main>
-<div class="paper">
-<footer class="wrap"><span>Say It Back · Fly.io Hack-mas</span><a href="runtime/NOTICES.txt">Runtime notices</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Source code ↗</a></footer>
-</div>
-</div>
+<p class="foot"><span>Say It Back · Fly.io Hack-mas</span><a href="runtime/NOTICES.txt">Runtime notices</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Source code</a></p>
+</footer>
 <dialog id="phone" aria-labelledby="title">
-<div class="bar"><div class="brand"><img src="moon.svg" width="30" height="30" alt="">Joan’s phone</div><button type="button" id="close">End &amp; clear</button></div>
+<div class="bar"><p class="brand">Joan’s phone</p><button type="button" class="other" id="close">End &amp; clear</button></div>
 <div class="call" tabindex="0" role="region" aria-label="Conversation and checks">
 <div class="live"><span id="date">Tonight</span><span>Browser rules · Fictional call</span></div>
 <h2 id="title" tabindex="-1">Getting the phone ready…</h2>
 <p id="loading" role="status">Loading Python into this tab. You can also <a href="phone.mp4">watch the captioned recording</a>.</p>
 <div id="turn" hidden>
-<div class="line"><p id="question"></p><div class="reply"><p id="reply"></p><button type="button" id="listen" hidden>Listen</button></div></div>
+<div class="line"><p id="question"></p><div class="reply"><p id="reply"></p><button type="button" class="other" id="listen" hidden>Listen</button></div></div>
 <form id="form" hidden>
 <label id="prompt" for="words">The drawer is empty. Tell the phone in English.</label>
-<div class="input"><input id="words" aria-describedby="data" autocomplete="off" placeholder="Type what Joan would say" maxlength="240" required spellcheck="false"><button class="dark main" type="submit">Send</button></div>
-<div class="options"><button type="button" id="mic" class="mic" hidden>Use my voice</button><button type="button" id="sample" class="under">Try “That’s wrong.”</button></div>
+<div class="input"><input id="words" aria-describedby="data" autocomplete="off" placeholder="Type what Joan would say" maxlength="240" required spellcheck="false"><button class="main" type="submit">Send</button></div>
+<div class="options"><button type="button" id="mic" class="other" hidden>Use my voice</button><button type="button" id="sample" class="other">Try “That’s wrong.”</button></div>
 <p class="small" id="data">Fictional details only. Typed words stay in this tab.</p>
 </form>
 <div id="choice" hidden>
 <p id="clarify">Should I stop giving the kitchen drawer answer?</p>
-<div class="options"><button type="button" class="main dark" id="pause">Pause it</button><button type="button" class="main keep" id="keep">Keep it</button></div>
+<div class="options"><button type="button" class="main" id="pause">Pause it</button><button type="button" class="other" id="keep">Keep it</button></div>
 </div>
 <div id="probe" hidden><h3>Try your own question</h3>
 <p id="probe-q"></p><p id="probe-a" role="status"></p>
 <form id="free"><label for="custom">Ask about either item in English.</label>
-<div class="input"><input id="custom" autocomplete="off" maxlength="240" placeholder="Ask in your own words" required><button class="main dark" type="submit">Ask</button></div></form>
-<div class="options" id="extra" hidden><button type="button" class="main dark" id="confirm">Pause it here</button><button type="button" class="under" id="dismiss">Keep it</button></div>
+<div class="input"><input id="custom" autocomplete="off" maxlength="240" placeholder="Ask in your own words" required><button class="main" type="submit">Ask</button></div></form>
+<div class="options" id="extra" hidden><button type="button" class="main" id="confirm">Pause it here</button><button type="button" class="other" id="dismiss">Keep it</button></div>
 <p class="small">Changes here last until you go back to the two checks.</p>
-<button type="button" class="under" id="back">Back to both checks</button></div>
+<button type="button" class="other" id="back">Back to both checks</button></div>
 <div id="results" hidden><div class="checks"><article><h3 id="g-state"></h3><p id="g-q"></p><p id="g-a"></p></article><article><h3 id="s-state"></h3><p id="s-q"></p><p id="s-a"></p></article></div></div>
 </div>
 <p role="status" id="notice"></p>
 </div>
-<div class="actions" id="after" hidden><button type="button" class="under" id="ask-own" hidden>Ask your own</button><button type="button" class="under" id="undo" hidden>Undo pause</button><button type="button" class="under" id="retry" hidden>Say more</button><button type="button" class="main dark" id="next" hidden>Ask again tomorrow →</button><button type="button" class="under" id="reset">Start over</button><a class="under" id="real" href="#test" hidden>See the Sprite test ↓</a></div>
+<div class="actions" id="after" hidden><button type="button" class="other" id="ask-own" hidden>Ask your own</button><button type="button" class="other" id="undo" hidden>Undo pause</button><button type="button" class="other" id="retry" hidden>Say more</button><button type="button" class="main" id="next" hidden>Ask again tomorrow →</button><button type="button" class="other" id="reset">Start over</button><a class="other" id="real" href="#test" hidden>See the Sprite test ↓</a></div>
 </dialog>
 <dialog id="consent" aria-labelledby="permission"><div class="call">
 <h2 id="permission">Use your microphone?</h2>
 <p>Your browser may send this question’s audio to its speech service. We use the resulting text in this tab. Use fictional details only.</p>
-<div class="actions"><button class="main dark" id="allow">Speak once</button><button id="decline" class="under">Keep typing</button></div>
+<div class="actions"><button class="main" id="allow">Speak once</button><button id="decline" class="other">Keep typing</button></div>
 </div></dialog>
 </body>
 </html>

@@ -12,7 +12,7 @@ from .public import Busy, Closed, Desk, Limit
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 ASSETS = {"decision.html", "decision.js", "decision.css", "moon.svg", "voice/lines.json",
-          "decision.json", "night.svg"}
+          "decision.json", "style.css", "ease.js"}
 
 
 def make_server(read, port=0):

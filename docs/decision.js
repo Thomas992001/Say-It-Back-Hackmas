@@ -119,6 +119,7 @@
       const missing = Array.isArray(row.next_active) && !row.next_active.includes(name);
       el(name).textContent = blocked.includes(name) ? "Check first" : paused ? "Paused" : missing ? "Unavailable" : "Active";
       el(name).classList.toggle("paused",paused || missing);
+      el(name).parentElement.classList.toggle("out",paused || missing || blocked.includes(name));
     }
     if (row.delivered === true && row.silent !== true) {
       const id = playbackId;
@@ -330,7 +331,7 @@
     if (local) {
       const replayLink = el("fallback").querySelector("a");
       replayLink.href = "./decision.html";
-      replayLink.textContent = "Watch the recorded calls on this computer →";
+      replayLink.textContent = "Watch the recorded calls on this computer";
     }
     el("mode").textContent = sprite ? "Claude · Live on Fly" : "Live Claude";
     el("intro").textContent = "Change your mind mid-sentence. Can you stop one answer and still hear the other tomorrow?";
@@ -340,7 +341,7 @@
     if (sprite) {
       el("local-terms").hidden = true;
       el("terms").hidden = false;
-      el("start").textContent = "I agree · Start with Claude →";
+      el("start").textContent = "I agree. Start with Claude";
     }
     el("consent").hidden = false;
     for (const name of ["start","end","confirm","night","reveal","decline","resolvePause","resolveKeep"]) el(name).onclick = () => submit(name);

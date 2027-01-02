@@ -216,6 +216,7 @@ function result(answer) {
     const t = answer.checks[i], label = el(key+"-state");
     label.textContent = answer.passed[i] ? labels[i] : "Check failed";
     label.parentElement.dataset.ok = String(answer.passed[i]);
+    label.parentElement.classList.toggle("out", paused && scarf === (key === "s"));
     el(key+"-q").textContent = "“" + t.words + "”";
     el(key+"-a").textContent = "“" + t.lines.join(" ") + "”";
   });
@@ -226,7 +227,7 @@ function result(answer) {
     "Simulated next night. End & clear discards this practice session." :
     "You can still change your mind.";
   el("next").hidden = !ok || answer.nextNight;
-  el("next").textContent = "Yes, ask tomorrow →";
+  el("next").textContent = "Yes, ask tomorrow";
   el("undo").hidden = !ok;
   el("undo").textContent = paused ? "Undo pause" : "Pause instead";
   el("undo").onclick = () => decide(paused ? "keep" : "pause");
