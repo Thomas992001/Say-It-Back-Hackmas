@@ -8,6 +8,16 @@ Say It Back uses a shared family plan to answer questions like “Who’s pickin
 
 [**Try live Claude on a Fly.io Sprite**](https://joan--say-it-back--default--thomas-koh.sprites.app/) · [**Open the family app in your browser**](https://thomas992001.github.io/Say-It-Back-Hackmas/family.html)
 
+### Why two demo experiences?
+
+Say It Back is designed around personal and potentially sensitive family information. We deliberately separated the public demonstration into two experiences to protect privacy, manage shared API costs, and give everyone a consistent environment to explore the agent.
+
+**Live Claude on Fly.io Sprites** — Explore a fictional household with two approved answers. Ask questions in your own words, change your mind mid-sentence, challenge an answer, and test whether your decisions survive the next simulated night.
+
+**Interactive Family App** — Explore the broader care workflow, including appointment changes, understanding checks, family review, custom answers, withdrawal and three-night previews. This experience runs locally in your browser without sending your family edits to an AI provider.
+
+The two experiences demonstrate complementary parts of Say It Back. The live agent focuses on conversational reasoning and permission-aware decisions, while the family app demonstrates the wider care workflow.
+
 ## Try it in your own words
 
 **Family app.** Tap **Where are my keys?** and **That’s wrong. Stop saying it.** Write a different answer, preview three nights and approve it. Joan asks again. You can also change her appointment with **Edit plan** and try saying the pickup time instead of the visit time.
