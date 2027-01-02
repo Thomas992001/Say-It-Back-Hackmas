@@ -2,6 +2,10 @@
 
 **Her family can save an answer. Joan can stop it.**
 
+[Watch the 45-second guided demo](demo/Say-It-Back.mp4)
+
+The film uses fictional voices and recorded interactions. Its closing comparison shows two cold restarts on an earlier private Sprite.
+
 > **Private review build.** Open the [90-second tour](docs/tour.html) in a local browser, then try the full app below. The tour uses fictional choices and recorded evidence. The hosted call and GitHub Pages are closed. [Inspect the historical Sprite calls](docs/sprite-pair.json) · [Watch the local voice demo](docs/phone.mp4)
 
 ![In a bedroom at 3:10 a.m., Joan checks an empty drawer next to her phone.](docs/cover.png)
