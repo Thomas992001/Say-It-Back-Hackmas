@@ -70,7 +70,7 @@ details:not(#ease) p { max-width: 46rem; margin: .2rem 0 .9rem; }
 .film p:not(.when) { margin-top: .9rem; font-size: 1.1rem; }
 .film button { margin-top: 1.4rem; }
 .foot { display: flex; flex-wrap: wrap; gap: .4rem 1.8rem; margin-top: 1.6rem; } .foot span { margin-right: auto; }
-.foot a { display: inline-block; padding: .6rem 0; }
+.foot a { display: inline-block; min-width: 2.9rem; padding: .6rem 0; }
 
 /* --- the practice call: the same dialog as the app's --- */
 body:has(dialog[open]) { overflow: hidden; }
