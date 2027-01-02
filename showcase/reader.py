@@ -1,10 +1,15 @@
 """Fictional text with an explicitly selected local or Sprite-only Claude transport."""
 import functools
 import json
+import os
 import re
+import ssl
 import threading
+import time
+from .allowance import (INPUT_RATE, MAX_INPUT, MAX_OUTPUT, MAX_REQUEST_BYTES, MODEL,
+                        OUTPUT_RATE, RESERVE, valid_cap)
 from .decision import CHOICES, PAIRS, InconsistentReading
-from sayitback import keys, model, gateway
+from sayitback import keys, gateway
 
 # The model names one object independently of the caller's speech act.
 # Only decisions, never input phrases, map to the existing permission API.
@@ -54,28 +59,83 @@ For pause_X_find_Y choose the lookup item Y. Select source whole for the user's 
 For fetch_Y_stop_X choose the disabled item X. A positive replacement is alternative_location. A denial is invalidated_fact.
 """ + SCOPE,
 }
-MODEL = "claude-haiku-5-5"
+BASE = "https://api.anthropic.com"
 ROOT = "http://sprite.internal/v1/gateway"
-RESERVE = 18000
-MAX_OUTPUT = 768
+TIMEOUT = 8
+
+
+def _client(key, url):
+    import anthropic
+    import httpx2
+    # The SDK's default client installs proxy mounts from the environment.
+    # Supply the HTTP client directly for both transports, with no redirects.
+    if os.environ.get("ANTHROPIC_CUSTOM_HEADERS"):
+        raise ValueError("Custom API headers are not supported in this rehearsal.")
+    transport = httpx2.Client(verify=ssl.create_default_context(), follow_redirects=False,
+                              trust_env=False, timeout=TIMEOUT)
+    return anthropic.Anthropic(api_key=key, base_url=url, timeout=TIMEOUT, open_telemetry=False,
+                               max_retries=0, http_client=transport)
+
+
+def _connector_url():
+    import httpx2
+    # The shared gateway discovery helper follows redirects. This reader
+    # accepts only one internal Anthropic connector and never a proxy.
+    with httpx2.Client(follow_redirects=False, trust_env=False, timeout=5) as web:
+        response = web.get(ROOT + "/list")
+        response.raise_for_status()
+        rows = response.json()["connections"]
+    urls = [row["gateway_base_url"].rstrip("/") for row in rows
+            if isinstance(row.get("gateway_base_url"), str)
+            and row["gateway_base_url"].startswith(ROOT + "/anthropic")]
+    return urls[0] if len(urls) == 1 else ""
+
+
+def _sprite_endpoint(url):
+    return (isinstance(url, str) and ".." not in url and
+            re.fullmatch(re.escape(ROOT) + r"/anthropic(?:/[A-Za-z0-9_~-][A-Za-z0-9_.~-]*)?", url))
 
 
 @functools.lru_cache(maxsize=2)
 def sprite_client(url):
-    import anthropic
-    transport = anthropic.DefaultHttpxClient(follow_redirects=False, trust_env=False)
-    return anthropic.Anthropic(api_key="kept-by-fly", base_url=url, timeout=model.LONGEST_WAIT,
-                               max_retries=0, http_client=transport)
+    if not _sprite_endpoint(url):
+        raise RuntimeError("The Anthropic connector is unavailable.")
+    return _client("kept-by-fly", url)
 
 
 def connector():
     if gateway.LIST != ROOT + "/list":
         raise RuntimeError("The internal gateway is unavailable.")
-    url = gateway.door("anthropic")
-    if (not isinstance(url, str) or ".." in url or
-            not re.fullmatch(re.escape(ROOT) + r"/anthropic(?:/[A-Za-z0-9_~-][A-Za-z0-9_.~-]*)?", url)):
+    try:
+        url = _connector_url()
+    except Exception:
+        raise RuntimeError("The internal gateway is unavailable.") from None
+    if not _sprite_endpoint(url):
         raise RuntimeError("The Anthropic connector is unavailable.")
     return sprite_client(url)
+
+
+def _confirmed_units(message):
+    """Only an identifiable, completed response at the reserved tariff settles."""
+    usage = message.usage
+    if (message.model != MODEL or not isinstance(message.id, str) or not message.id.strip()
+            or message.stop_reason != "end_turn"
+            or type(usage.input_tokens) is not int or not 0 < usage.input_tokens <= MAX_INPUT
+            or type(usage.output_tokens) is not int or not 0 < usage.output_tokens <= MAX_OUTPUT
+            or getattr(usage, "service_tier", None) not in (None, "standard")
+            or getattr(usage, "speed", None) not in (None, "standard")
+            or getattr(usage, "inference_geo", None) not in (None, "global", "not_available")):
+        raise ValueError("Unconfirmed usage.")
+    extra = [usage.cache_creation_input_tokens, usage.cache_read_input_tokens]
+    cache = getattr(usage, "cache_creation", None)
+    if cache is not None:
+        extra.extend((cache.ephemeral_1h_input_tokens, cache.ephemeral_5m_input_tokens))
+    tools = getattr(usage, "server_tool_use", None)
+    if tools is not None:
+        extra.extend((tools.web_fetch_requests, tools.web_search_requests))
+    if any(type(n) is not int or n != 0 for n in extra):
+        raise ValueError("Unexpected usage.")
+    return usage.input_tokens * INPUT_RATE + usage.output_tokens * OUTPUT_RATE
 
 
 def schema(role):
@@ -185,18 +245,25 @@ def normalize(role, result, text):
 
 class Reader:
     """Bound estimated model cost in tenths of a microdollar. No automatic retries."""
-    def __init__(self, limit=100000, record=None, *, sprite=False, budget=None):
+    def __init__(self, limit=None, record=None, *, sprite=False, budget=None):
+        if budget is None and not valid_cap(limit):
+            raise ValueError("Set an explicit rehearsal allowance of at most US$2.")
+        if budget is not None and (limit is not None or record is not None):
+            raise ValueError("Use a single rehearsal allowance.")
+        if os.environ.get("SAYITBACK_MODEL", MODEL) != MODEL:
+            raise ValueError("This rehearsal supports only " + MODEL + ".")
         self.sprite, self.budget = sprite, budget
         if sprite:
             if budget is None or gateway.LIST != ROOT + "/list":
                 raise ValueError("The public reader needs a durable budget and internal gateway.")
         else:
-            if gateway.on() or model.BASE != "https://api.anthropic.com" or model.MODEL != MODEL:
+            if gateway.on() or os.environ.get("SAYITBACK_CLAUDE_URL", BASE) != BASE:
                 raise ValueError("This rehearsal requires the standard local model setup.")
             key = keys.get("ANTHROPIC_API_KEY")
             if not key:
                 raise ValueError("Configure the local Claude account first.")
-            self.client = model.client(key, model.BASE)
+            self.client = _client(key, BASE)
+        self.expires = time.monotonic() + 600 if budget is None else None
         self.limit, self.record = limit, record
         self.lock = threading.Lock()
         self.entries = []
@@ -220,14 +287,15 @@ class Reader:
                                    for (label, start), (_, end) in zip(parts, parts[1:] + [(None, len(text))])
                                    if label != "whole"}
         request = dict(model=MODEL, max_tokens=MAX_OUTPUT, system=PROMPTS[role],
+                       service_tier="standard_only",
                        messages=[dict(role="user", content=json.dumps(ctx, ensure_ascii=False))],
                        output_config={"effort": "low", "format": {"type": "json_schema",
                                                                   "schema": wire_schema(role, text)}})
-        if len(json.dumps(request).encode()) > 9600:
+        if len(json.dumps(request).encode()) > MAX_REQUEST_BYTES:
             raise ValueError("Start a new fictional call.")
         client = connector() if self.sprite else self.client
         with self.lock:
-            if self.halted:
+            if self.halted or self.expires is not None and time.monotonic() >= self.expires:
                 raise RuntimeError("Rehearsal allowance reached.")
             if self.budget is not None:
                 reservation = self.budget.reserve(role, RESERVE)
@@ -239,28 +307,24 @@ class Reader:
                 entry = dict(kind=role, status="reserved", units=RESERVE)
                 self.entries.append(entry)
                 if self.record:
-                    self.record(self.entries)
+                    self.record([r.copy() for r in self.entries])
         try:
             m = client.messages.create(**request)
             usage = m.usage
-            if not all(type(n) is int and n > 0 for n in (usage.input_tokens, usage.output_tokens)):
-                raise ValueError("Unconfirmed usage.")
-            units = usage.input_tokens + 5 * usage.output_tokens
-            if (m.stop_reason != "end_turn" or units > RESERVE or usage.output_tokens > MAX_OUTPUT or
-                    usage.cache_creation_input_tokens or usage.cache_read_input_tokens):
-                raise ValueError("Incomplete reading.")
+            units = _confirmed_units(m)
             texts = [b.text for b in m.content if b.type == "text"]
             if len(texts) != 1 or len(texts[0]) > 2048:
                 raise ValueError("Incomplete reading.")
             # Usage has been verified. Even a rejected interpretation was billed.
             with self.lock:
                 if self.budget is not None:
-                    if self.budget.settle(reservation, units) is False:
+                    if self.budget.settle(reservation, units) is not True:
                         raise RuntimeError("Unable to confirm usage.")
                 else:
-                    entry.update(status="ok", inp=usage.input_tokens, out=usage.output_tokens, units=units)
+                    entry.update(status="ok", model=m.model, inp=usage.input_tokens,
+                                 out=usage.output_tokens, units=units)
                     if self.record:
-                        self.record(self.entries)
+                        self.record([r.copy() for r in self.entries])
             try:
                 result = decode(role, json.loads(texts[0]), text)
                 return normalize(role, result, text)

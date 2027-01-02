@@ -2,11 +2,11 @@
 
 **Her family can save an answer. Joan can stop it.**
 
-[Watch the 45-second guided demo](demo/Say-It-Back.mp4)
+[**Try your own words with Opus 5.6 on a Sprite**](https://joan--say-it-back--default--thomas-koh.sprites.app/) · [Watch the 45-second guided demo](demo/Say-It-Back.mp4)
 
 The film uses fictional voices and recorded interactions. Its closing comparison shows two cold restarts on an earlier private Sprite.
 
-> **Private review build.** Open the [90-second tour](docs/tour.html) in a local browser, then try the full app below. The tour uses fictional choices and recorded evidence. The hosted call and GitHub Pages are closed. [Inspect the historical Sprite calls](docs/sprite-pair.json) · [Watch the local voice demo](docs/phone.mp4)
+> [**Try Say It Back**](https://thomas992001.github.io/Say-It-Back-Hackmas/) · [Take the 90-second tour](https://thomas992001.github.io/Say-It-Back-Hackmas/tour.html). The tour uses fictional choices and recorded evidence. [Inspect the historical Sprite calls](docs/sprite-pair.json) · [Watch the local voice demo](docs/phone.mp4)
 
 ![At 3:10 a.m. Joan reaches for the round phone by her bed. A circle of light opens around her and stops before her daughter Ruth, who is asleep.](docs/cover.png)
 
@@ -14,15 +14,15 @@ Joan can ask the same question a dozen times at night. Her daughter Ruth is asle
 
 ## Give Joan the last word
 
-**Silence or pause?** In the private Claude text call, Joan can keep this reply quiet without changing either saved answer. **Stop audio only** interrupts playback. Pausing a reminder instead disables that answer across simulated nights. Check which item the screen marks **Paused**. If the two readings disagree about a possible stop, **Check first** hides the answer and offers a choice. There is no automatic timer.
+**Silence or pause?** In the Claude Opus 5.6 text call, Joan can keep this reply quiet without changing either saved answer. **Stop audio only** interrupts playback. Pausing a reminder instead disables that answer across simulated nights. Check which item the screen marks **Paused**. If the two readings disagree about a possible stop, **Check first** hides the answer and offers a choice. There is no automatic timer.
 
 Claude reports the owner, the object and the action separately. A new location must appear in the speaker’s own words and cannot update the family book. A rejected old location needs no new address. For a combined stop and lookup, both readings name the full direction. One must independently identify the item to find and the other the answer to pause. An unverified direction holds previously heard answers for a choice without playing them. Two readings can identify the same topic even if the lookup fails. Remembering that topic does not grant permission to play the answer.
 
 The Claude text listener asks who owns the item separately from what Joan wants to do. A location requires the readings to support Joan's own item. When Joan asks to stop one answer and find another, check the pause before opening the second answer. Declining the lookup leaves the pause in place. A conflicting location prompts a choice without writing a new fact. The two readings use the same model and can share an error.
 
-Start a local call and use your own **fictional English text**. Tell the phone the drawer is empty. Ask for the scarf instead, change your mind mid-sentence, then try the glasses again the next night. Can you stop just one answer? A highlighted quote shows which part of your last message counted. After the fixed opening, choose a named item to see a location. Restoring a paused answer takes a separate confirmation.
+[Start a text call](https://joan--say-it-back--default--thomas-koh.sprites.app/) and use your own **fictional English text**. Tell the phone the drawer is empty. Ask for the scarf instead, change your mind mid-sentence, then try the glasses again the next night. Can you stop just one answer? A highlighted quote shows which part of your last message counted. After the fixed opening, choose a named item to see a location. Restoring a paused answer takes a separate confirmation.
 
-The hosted trial is currently closed. Each call has two saved subjects, up to 12 questions and eight minutes. The next night is simulated. The app can misunderstand a correction or ask you to clarify. The separate recorded calls remain available through the static local server described below.
+The text listener runs on a Fly.io Sprite through the Anthropic connector. The limited trial ends at 08:00 UTC on January 8, 2027 or earlier if the shared budget runs out. Each call has two saved subjects, up to 12 questions and eight minutes. The next night is simulated. The app can misunderstand a correction or ask you to clarify. If the shared budget runs out, [replay two calls](https://thomas992001.github.io/Say-It-Back-Hackmas/decision.html) or use the offline tour.
 
 An unanswered question sets the topic for a follow-up. Only a revealed answer counts as heard. A new night clears the recent conversation and keeps the choices for matching, current versions of the saved answers. It waits for Joan to ask again.
 
@@ -52,7 +52,7 @@ Both examples are recorded in a local browser with fictional English text, a dir
 
 ### Try the live text listener locally
 
-With Python 3.12, install the dependencies in `requirements.txt` and configure your own local Anthropic account as described below. Run `python -B -m showcase.live --fictional` from the repository root. Open the printed loopback URL on that computer. This optional listener uses paid API calls with a local estimate of US$0.01 per launch at the tested rates. It exits after ten minutes. Use invented text only. Recent turns and state go to Anthropic. No browser key, microphone, diary or real phone call is involved.
+With Python 3.12, install the dependencies in `requirements.txt` and configure your own local Anthropic account as described below. Run `python -B -m showcase.live --fictional --budget-cents 25` from the repository root. Open the printed loopback URL on that computer. This optional listener uses paid API calls with an explicit spending cap in US cents (25 in this example). This listener uses Claude Opus 5.6 at the standard rate of US$4 per million input and US$20 per million output tokens. Each reading reserves US$0.072 before sending. Actual reported use replaces the reservation only for a verified result. A turn can require two readings. A fresh Opus ledger is required for a hosted trial. The separate family phone and historical tests retain their own model settings. It exits after ten minutes. Use invented text only. Recent turns and state go to Anthropic. No browser key, microphone, diary or real phone call is involved.
 
 Claude identifies the owner, the item and the final request. It selects the whole turn or a starting point in that turn. The phone takes the highlighted excerpt directly from the caller’s input through its final character. Another person’s belongings are outside the family plan, even if their item is unclear. A request to silence the current reply leaves the saved answer available. Disabling that reminder carries over to the next night. A potential location disclosure, a new pause and a restoration request each get a second reading of the original message without the first decision. Disagreement leaves permissions unchanged and withholds the location. After the fixed opening, choose **Show glasses answer** or **Show scarf answer** to receive a location, then press Play to hear it. A new request invalidates the previous choice. Only a separate confirmation can restore a paused answer. Both readings can still be wrong. Check the item before selecting it. The program never treats a quotation as authorization.
 
@@ -80,7 +80,7 @@ Run `python -B tools/check_memory.py` and `python -B tools/check_decision.py` fo
 
 | Experience | Listener | What it demonstrates |
 |---|---|---|
-| Hosted text call (closed) | Claude through the Anthropic Sprites connector | Ask new questions, change your mind, confirm an item and try a simulated next night in the same call. |
+| [Interactive text call](https://joan--say-it-back--default--thomas-koh.sprites.app/) | Claude through the Anthropic Sprites connector | Ask new questions, change your mind, confirm an item and try a simulated next night in the same call. |
 | [Two cold starts on one private Sprite](docs/sprite-pair.json) | **Claude via the Anthropic Sprites connector** | Two fictional text calls differed by one turn. Each recovered its own three turns. The same question got the drawer answer in one call and an admission of uncertainty in the other. Both kept the scarf answer. |
 | [Local process comparison](docs/timelines.json) | Claude via direct API, text only | We repeated the two decisions across separate local processes. Local word rules also passed both fixed scripts. |
 | [Earlier Sprite run one](docs/field1.json) and [run two](docs/field2.json) | Claude via the same connector | Both used a single objection, then asked a reworded question after restoring two turns. |

@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from showcase import reader
-from showcase.allowance import Allowance, Closed, Limit
+from showcase.allowance import Allowance, Closed, Limit, RESERVE
 from showcase.public import Busy, Desk, LIFE, QUESTIONS
 
 
@@ -37,66 +37,66 @@ class LedgerTests(unittest.TestCase):
         return Allowance(self.path, self.clock)
 
     def test_concurrent_reservations_and_settlements(self):
-        self.book.init(54000, 2000)
+        self.book.init(3 * RESERVE, 2000)
         ready = threading.Barrier(8)
 
         def claim(_):
             db = self.open()
             ready.wait(timeout=10)
             try:
-                return db.reserve("primary", 18000)
+                return db.reserve("primary", RESERVE)
             except Limit:
                 return None
 
         with ThreadPoolExecutor(8) as pool:
             accepted = [r for r in pool.map(claim, range(8)) if r is not None]
             self.assertEqual((len(accepted), len(set(accepted))), (3, 3))
-            self.assertEqual(self.open().totals()["held"], 54000)
-            jobs = [pool.submit(self.open().settle, ref, 12000) for ref in accepted]
+            self.assertEqual(self.open().totals()["held"], 3 * RESERVE)
+            jobs = [pool.submit(self.open().settle, ref, 2 * RESERVE // 3) for ref in accepted]
             for job in jobs:
                 job.result()
-        self.assertEqual(self.open().totals(), dict(limit=54000, end=2000,
-                                                    spent=36000, reads=3, held=0))
-        self.open().reserve("check", 18000)
+        self.assertEqual(self.open().totals(), dict(limit=3 * RESERVE, end=2000,
+                                                    spent=2 * RESERVE, reads=3, held=0))
+        self.open().reserve("check", RESERVE)
         with self.assertRaises(Limit):
-            self.book.reserve("primary", 18000)
+            self.book.reserve("primary", RESERVE)
 
     def test_reopen_cannot_reset_a_pending_charge(self):
-        self.book.init(18000, 2000)
-        charge = self.book.reserve("check", 18000)
+        self.book.init(RESERVE, 2000)
+        charge = self.book.reserve("check", RESERVE)
         new = self.open()
         with self.assertRaises(FileExistsError):
-            new.init(36000, 4000)
+            new.init(2 * RESERVE, 4000)
         with self.assertRaises(Limit):
-            new.reserve("primary", 18000)
-        for amount in (0, 18001, -1, True):
+            new.reserve("primary", RESERVE)
+        for amount in (0, RESERVE + 1, -1, True):
             with self.assertRaises(Limit):
                 new.settle(charge, amount)
-        self.assertEqual(self.open().totals()["held"], 18000)
+        self.assertEqual(self.open().totals()["held"], RESERVE)
         new.settle(charge, 3000)
         with self.assertRaises(Limit):
             self.book.settle(charge, 3000)
         self.assertEqual(self.book.totals()["spent"], 3000)
 
     def test_timed_unlock_and_expiry(self):
-        self.book.init(36000, 2000, initial=18000, unlock=1100)
-        ref = self.book.reserve("primary", 18000)
+        self.book.init(2 * RESERVE, 2000, initial=RESERVE, unlock=1100)
+        ref = self.book.reserve("primary", RESERVE)
         self.clock.now = 1099
         with self.assertRaises(Limit):
-            self.book.reserve("check", 18000)
+            self.book.reserve("check", RESERVE)
         self.clock.now = 1100
-        self.book.reserve("check", 18000)
+        self.book.reserve("check", RESERVE)
         self.book.settle(ref, 1000)
         self.clock.now = 2000
         with self.assertRaises(Closed):
-            self.open().reserve("primary", 18000)
+            self.open().reserve("primary", RESERVE)
 
     def test_lost_model_response_retains_hold_and_closes_call(self):
-        self.book.init(36000, 2000)
+        self.book.init(2 * RESERVE, 2000)
         usage = SimpleNamespace(input_tokens=500, output_tokens=100,
                                 cache_creation_input_tokens=0, cache_read_input_tokens=0)
         text = "Where is my scarf today?"
-        primary = SimpleNamespace(stop_reason="end_turn", usage=usage, content=[
+        primary = SimpleNamespace(id="msg_test", model=reader.MODEL, stop_reason="end_turn", usage=usage, content=[
             SimpleNamespace(type="text", text=json.dumps(dict(act="locate_item_now", item="scarf",
                 owner="joan", new_place="", source="whole")))])
         with patch.object(reader.gateway, "LIST", reader.ROOT + "/list"), \
@@ -113,10 +113,10 @@ class LedgerTests(unittest.TestCase):
                 desk.run(body)
             self.assertFalse(desk.current)
             self.assertEqual(create.call_count, 2)
-            self.assertEqual(self.open().totals(), dict(limit=36000, end=2000,
-                                                       spent=1000, reads=1, held=18000))
+            self.assertEqual(self.open().totals(), dict(limit=2 * RESERVE, end=2000,
+                                                       spent=40000, reads=1, held=RESERVE))
             with self.assertRaises(Limit):
-                self.open().reserve("primary", 18000)
+                self.open().reserve("primary", RESERVE)
         self.assertNotIn(text.encode(), self.path.read_bytes())
 
 

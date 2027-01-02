@@ -24,8 +24,8 @@ def fake(choice, evidence=None, reason="end_turn", output=18, owner="joan"):
         verdict.update(act=reader.WIRE[role].get(key, key), source="whole")
     else:
         verdict["effect"] = reader.WIRE[role].get(key, key)
-    return NS(stop_reason=reason, content=[NS(type="text", text=json.dumps(verdict))],
-              usage=NS(input_tokens=930, output_tokens=output, cache_read_input_tokens=None,
+    return NS(id="msg_test", model=reader.MODEL, stop_reason=reason, content=[NS(type="text", text=json.dumps(verdict))],
+              usage=NS(input_tokens=930, output_tokens=output, cache_read_input_tokens=0,
                        cache_creation_input_tokens=0))
 
 
@@ -38,14 +38,14 @@ class ReaderTests(unittest.TestCase):
     def setUp(self):
         self.mocked(reader.gateway, "LIST", reader.ROOT + "/list")
         self.addr = reader.ROOT + "/anthropic/one"
-        self.door = self.mocked(reader.gateway, "door", return_value=self.addr)
+        self.door = self.mocked(reader, "_connector_url", return_value=self.addr)
         self.client = self.mocked(reader, "sprite_client")
         self.read = self.client.return_value.messages.create
         self.key = self.mocked(reader.keys, "get", side_effect=AssertionError)
-        self.local = self.mocked(reader.model, "client", side_effect=AssertionError)
+        self.local = self.mocked(reader, "_client", side_effect=AssertionError)
         self.budget = MagicMock()
         self.budget.reserve.side_effect = range(24)
-        self.budget.settle.return_value = None
+        self.budget.settle.return_value = True
         self.call = Call()
         self.r = reader.Reader(sprite=True, budget=self.budget)
 
@@ -206,7 +206,7 @@ class ReaderTests(unittest.TestCase):
         row = self.ask("Take a moment.", "wait", "wait")
         self.assertEqual(row["action"], "wait")
         self.assertEqual(self.door.call_count, 2)
-        self.door.assert_called_with("anthropic")
+        self.door.assert_called_with()
         self.assertEqual(self.client.call_count, 2)
         self.client.assert_called_with(self.addr)
         self.key.assert_not_called()
@@ -214,7 +214,7 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual([args.args for args in self.budget.reserve.call_args_list],
                          [("primary", reader.RESERVE), ("check", reader.RESERVE)])
         self.assertEqual([args.args for args in self.budget.settle.call_args_list],
-                         [(0, 1020), (1, 1020)])
+                         [(0, 40800), (1, 40800)])
         self.assertEqual(self.r.entries, [])
 
     def test_no_connector_no_request(self):
@@ -339,7 +339,7 @@ class ReaderTests(unittest.TestCase):
         r = self.call.dispatch(dict(op="ask",token=self.call.token,text="Question"),self.r)[0]
         self.assertEqual((r["action"],r["paused"],r["blocked"]),("clarify",[],[]))
         self.assertFalse(r["checked"] or r["delivered"] or self.r.halted or self.call.preview)
-        self.budget.settle.assert_called_once_with(0,1020)
+        self.budget.settle.assert_called_once_with(0,40800)
         self.assertEqual(self.read.call_count,1)
         self.pause()
 
@@ -380,8 +380,6 @@ class ReaderTests(unittest.TestCase):
 
     def test_local_meter_remains_bounded(self):
         self.mocked(reader.gateway, "LIST", "")
-        self.mocked(reader.model, "BASE", "https://api.anthropic.com")
-        self.mocked(reader.model, "MODEL", reader.MODEL)
         self.key.side_effect = None
         self.key.return_value = "unused"
         self.local.side_effect = None
@@ -389,7 +387,7 @@ class ReaderTests(unittest.TestCase):
         self.r = reader.Reader(reader.RESERVE)
         with self.assertRaises(RuntimeError):
             self.ask("Just a minute.", "wait", "wait")
-        self.assertEqual(self.r.entries[0]["units"], 1020)
+        self.assertEqual(self.r.entries[0]["units"], 40800)
         with self.assertRaises(RuntimeError):
             self.ask("Where is my scarf?", "ask_scarf")
         self.assertEqual(self.read.call_count, 1)

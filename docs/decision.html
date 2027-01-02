@@ -58,7 +58,7 @@
         <div id="terms" hidden>
           <strong>Fictional English only. No personal details.</strong>
           <p>By starting, you agree to send your messages and recent turns to Fly.io and Anthropic. This app keeps the call in memory, with no saved chat log.</p>
-          <p>No microphone or dialing. The demo has a limited budget. End &amp; clear lets you leave.</p>
+          <p>No microphone or dialing. Opus 5.6 has a shared limit. End &amp; clear closes this call.</p>
         </div>
         <button type="button" id="start" class="main">Start with Claude</button>
       </div>
@@ -100,7 +100,7 @@
           </div>
           <label for="words">Type for Joan, in fictional English only</label>
           <div class="row">
-            <input id="words" type="text" required maxlength="140" placeholder="Type a question or correction" spellcheck="false" enterkeyhint="send">
+            <input id="words" type="text" autocapitalize="off" autocorrect="off" required maxlength="140" placeholder="Type a question or correction" spellcheck="false" enterkeyhint="send">
             <button type="submit" class="main" id="send">Send</button>
           </div>
           <p id="remaining" hidden></p>

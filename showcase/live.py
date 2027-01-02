@@ -1,4 +1,4 @@
-"""Local demonstration. Start explicitly with python -m showcase.live --fictional."""
+"""Local demonstration. Requires --fictional and an explicit --budget-cents."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import argparse
@@ -8,6 +8,7 @@ import re
 import threading
 import time
 from .reader import Reader
+from .allowance import MAX_CAP, RESERVE
 from .public import Busy, Closed, Desk, Limit
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
@@ -108,10 +109,19 @@ def serve(reader, duration=600, port=0):
             server.handle_request()
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Local only. Sends fictional turns to Anthropic. "
-                                     "Uses a paid API key. Estimated allowance $0.01 per launch.")
+                                     "Uses a paid API key for Claude Opus 5.6.")
     parser.add_argument("--fictional", action="store_true", required=True,
                         help="Use fictional English only. Starts the ten-minute rehearsal.")
-    parser.parse_args()
-    serve(Reader())
+    parser.add_argument("--budget-cents", type=int, required=True,
+                        help="Explicit per-launch cap in US cents (1-200). Each read must first "
+                             f"reserve US${RESERVE / 10_000_000:.3f}. A turn can need two reads.")
+    args = parser.parse_args(argv)
+    if not 1 <= args.budget_cents <= MAX_CAP // 100_000:
+        parser.error("--budget-cents must be between 1 and 200")
+    serve(Reader(limit=args.budget_cents * 100_000))
+
+
+if __name__ == "__main__":
+    main()

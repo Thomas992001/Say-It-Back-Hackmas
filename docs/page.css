@@ -15,6 +15,9 @@ body.lights { animation: open 1.3s cubic-bezier(.2, .8, .2, 1); }
 .big { display: grid; place-content: center; text-align: center; text-decoration: none; font-weight: 700; }
 .big:hover span { text-decoration: underline; text-underline-offset: .2em; }
 .big small { display: block; font-size: .62em; font-weight: 600; letter-spacing: 0; margin-top: .3em; }
+.side #live-call { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.side #live-call:hover { text-decoration: underline; }
+.alternate { margin-block: 1.3rem; }
 .side p { font-size: 1rem; line-height: 1.35; text-align: center; }
 .side, .side p { color: var(--ink); }
 

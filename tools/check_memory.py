@@ -219,7 +219,8 @@ class MemoryTests(unittest.TestCase):
                 out = {"effect": "get_location_only_no_permission_change"}
             out.update(item="scarf",new_place="")
             out["owner"] = "joan"
-            return SimpleNamespace(content=[SimpleNamespace(type="text", text=json.dumps(out))],
+            return SimpleNamespace(id="msg_test", model=reader.MODEL,
+                content=[SimpleNamespace(type="text", text=json.dumps(out))],
                 usage=SimpleNamespace(input_tokens=100, output_tokens=10,
                     cache_creation_input_tokens=0,cache_read_input_tokens=0), stop_reason="end_turn")
         client = SimpleNamespace(messages=SimpleNamespace(create=get))
