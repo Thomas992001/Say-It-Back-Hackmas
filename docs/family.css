@@ -1,0 +1,101 @@
+html { --rule: #ead3b4; }
+body { min-height: 100svh; }
+body[data-kind="morning"] header, main, footer {
+  max-width: 63rem; margin: auto; padding-inline: clamp(.85rem, 4vw, 2rem);
+}
+body[data-kind="morning"] header {
+  background: transparent; position: relative; inset: auto; padding-block: .8rem; gap: .15rem 1.4rem;
+}
+#ease .choices { right: 1rem; left: auto; color: var(--ink); width: min(24rem,100cqw - 2rem); top: 3.65rem; }
+.brand { font-weight: 740; letter-spacing: -.04em; font-size: 1.3rem; margin-right: auto; text-decoration: none; }
+a { color: var(--ink); text-underline-offset: .22rem; }
+.text, #content summary, #more summary, footer a {
+  background: none; border: 0; padding: .35rem 0; font-size: .92rem; color: var(--green);
+  text-decoration: underline; text-underline-offset: .21em; font-weight: 650; min-height: 2.35rem;
+}
+.text:hover, footer a:hover, #content summary:hover, #more summary:hover { color: var(--ink); }
+main { display: grid; grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); align-items: start; gap: 1.4rem; padding-block: 1.35rem; }
+#panel, #plan { min-width: 0; border-radius: 1.9rem; }
+#panel, dialog { background: var(--paper); border: 1px solid var(--rule); box-shadow: 0 .35rem 0 color-mix(in srgb, var(--rule) 55%, transparent); }
+#panel { padding: 1.2rem 1.45rem 1.45rem; overflow-wrap: anywhere; }
+#plan { background: var(--day); }
+#portrait { overflow: hidden; border-radius: 1.9rem 1.9rem 0 0; height: 13.2rem; }
+#portrait svg { display: block; height: 100%; margin: auto; }
+#portrait .far { transform: none; }
+.paper { padding: .75rem 1.3rem .9rem; border-top: .24rem solid var(--ink); }
+.paper .text, #more summary { color: var(--ink); }
+.row, footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .65rem; }
+#agenda { font-weight: 600; margin-block: .3rem; font-size: 1.05rem; }
+#agenda span { display: block; font-weight: 500; }
+#week { font-size: .95rem; padding-bottom: .6rem; }
+#week li { margin-block: .35rem; }
+.modes { display: flex; align-items: stretch; gap: .2rem; background: var(--page); border-radius: 1.55rem; padding: .25rem; }
+.modes button { flex: 1 1 auto; background: transparent; color: var(--soft); padding: .45rem .65rem; border: none; border-radius: 1.35rem; font-weight: 660; min-height: 2.6rem; }
+.modes button[aria-pressed="true"] { color: var(--page); background: var(--ink); }
+.modes button:hover { text-decoration: underline; text-underline-offset: .18rem; }
+#count:not(:empty) { background: var(--day); color: var(--ink); font-size: .82em; padding: .08em .45em; border-radius: 2rem; margin-left: .2rem; }
+button:disabled { opacity: .56; cursor: default; }
+#content { padding-top: 1.3rem; }
+#content h2, dialog h2 { font-size: 1.95rem; margin-bottom: .6rem; }
+#content h3 { font-size: 1.12rem; line-height: 1.28; margin-top: .8rem; }
+#content p { margin-bottom: .5rem; }
+#content .small, footer, dialog p { font-size: .92rem; color: var(--soft); }
+#content .result { background: var(--page); border-radius: .18rem 1.2rem 1.2rem; padding: .85rem 1rem; font-size: 1.18rem; font-weight: 610; line-height: 1.33; }
+#content .label, #notice { font-size: .93rem; font-weight: 700; color: var(--green); }
+#content .warning, #error { color: var(--no); font-weight: 650; }
+#notice:not(:empty), #error:not(:empty) { margin-top: .75rem; }
+.actions, .samples, .send { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .65rem; }
+.actions { margin-top: .5rem; }
+.samples { margin: .85rem 0; gap: .42rem; }
+.samples button { background: var(--page); padding: .48rem .82rem; border: 1px solid var(--rule); border-radius: 1.6rem; font-size: .94rem; font-weight: 550; text-align: left; }
+.samples button:hover { background: var(--day); }
+.send { margin-top: .38rem; }
+.send input { flex: 1 1 11rem; width: 0; }
+.send button { flex: 0 0 auto; }
+#panel input, #panel textarea, #panel select { border-width: .105rem; }
+#panel label { font-weight: 610; }
+#panel form, #content details { margin-top: .75rem; }
+#panel textarea, #panel select { width: 100%; margin-top: .35rem; }
+#panel textarea { display: block; resize: vertical; }
+#content .preview { border-left: .26rem solid var(--green); padding-left: .75rem; margin-block: .7rem; }
+.preview li { display: flex; gap: .55rem; padding-block: .22rem; font-size: .95rem; }
+.preview b { flex: 0 0 2.5rem; }
+.entry { padding-block: .7rem; border-top: 1px solid var(--rule); }
+.entry .text { margin-right: .85rem; }
+dialog { margin: auto; border-radius: 1.5rem; color: var(--ink); padding: 1.5rem; width: min(26rem, 94vw); }
+dialog::backdrop { background: #26051a99; }
+dialog label { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .3rem; margin-block: .8rem; }
+dialog select { padding: .55rem .7rem; width: 10rem; max-width: 100%; }
+footer { padding-bottom: 1.5rem; }
+html[data-colours="strong"] { --rule: #111; }
+@container (max-width: 50rem) {
+  body[data-kind="morning"] header, main, footer { max-width: 38rem; }
+  body[data-kind="morning"] header { gap: .1rem .85rem; font-size: .9rem; padding-block: .25rem; }
+  .brand { font-size: 1.06rem; }
+  main { grid-template-columns: minmax(0, 1fr); padding-block: .4rem .75rem; gap: .8rem; }
+  #plan { display: flex; align-items: start; }
+  .paper { padding: .45rem .85rem .45rem .2rem; border: 0; flex: 1; }
+  #portrait { margin-top: .5rem; height: 5.8rem; flex: 0 0 5.1rem; display: grid; place-content: center; }
+  #portrait svg { height: 6rem; }
+  .paper h1 { font-size: 1.17rem; }
+  #agenda { font-size: .9rem; margin: 0; }
+  #more summary { padding-block: .2rem; min-height: 1.9rem; font-size: .9rem; }
+  #panel { padding: .75rem .85rem .9rem; border-radius: 1.45rem; }
+  #content { padding-top: .9rem; }
+  #content h2 { font-size: 1.55rem; }
+  .modes button { padding: .38rem .28rem; font-size: .91rem; min-height: 2.42rem; }
+  .send { flex-wrap: nowrap; gap: .4rem; }
+  .send input:not([type=radio]) { padding-inline: .7rem; }
+  .send button { padding-inline: .85rem; }
+  #content .result { font-size: 1.08rem; }
+  .samples button { font-size: .88rem; padding: .47rem .58rem; }
+}
+@container (max-width: 19rem) {
+  #portrait { display: none; }
+  .paper { padding-inline: 1rem; }
+  .send { flex-wrap: wrap; }
+  .modes { flex-wrap: wrap; border-radius: 1rem; }
+  .modes button { min-width: 3rem; }
+  .send input { width: 100%; }
+  .main, .other { padding-inline: .8rem; }
+}

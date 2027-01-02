@@ -6,11 +6,13 @@ Say It Back uses a shared family plan to answer questions like “Who’s pickin
 
 **If the answer is wrong, the person hearing it can tell the agent to stop.** Their family can review what happened and preview a correction.
 
-[**Try live Claude on a Fly.io Sprite**](https://joan--say-it-back--default--thomas-koh.sprites.app/) · [**Take the 90-second family tour**](https://thomas992001.github.io/Say-It-Back-Hackmas/tour.html) · [Watch the 45-second film](demo/Say-It-Back.mp4)
+[**Try live Claude on a Fly.io Sprite**](https://joan--say-it-back--default--thomas-koh.sprites.app/) · [**Open the family app in your browser**](https://thomas992001.github.io/Say-It-Back-Hackmas/family.html)
 
 ## Try it in your own words
 
-Joan has checked the kitchen drawer twice. Her phone still says her glasses are there.
+**Family app.** Tap **Where are my keys?** and **Pause & review**. Write a different answer, preview three nights and approve it. Joan asks again. You can also change her appointment with **Edit plan** and try saying the pickup time instead of the visit time.
+
+**Live Claude.** Joan has checked the kitchen drawer twice. Her phone still says her glasses are there.
 
 > “Don’t remind me about my glasses any more. Where’s my scarf?”
 
@@ -19,7 +21,8 @@ Joan has checked the kitchen drawer twice. Her phone still says her glasses are 
 | Where to try it | What happens |
 | --- | --- |
 | [Live demo](https://joan--say-it-back--default--thomas-koh.sprites.app/) | A Fly.io Sprite calls Claude Opus 5.6 through the Anthropic connector. Try new text about Joan’s glasses and scarf. The voice clips are prerecorded. |
-| [Guided tour](https://thomas992001.github.io/Say-It-Back-Hackmas/tour.html) | Choose how the family responds and try an appointment change. The choices and outcomes are scripted. |
+| [Family app](https://thomas992001.github.io/Say-It-Back-Hackmas/family.html) | Type fictional questions and edit a plan in one tab. The app runs the project's Python rules locally. No Claude, microphone, login or real notifications. |
+| [90-second family tour](https://thomas992001.github.io/Say-It-Back-Hackmas/tour.html) | Choose how the family responds and try an appointment change. The choices and outcomes are scripted. |
 | [Full app](#run-the-full-app-with-no-keys) | Run the actual conversation and family review logic locally with fictional data. The clock, calls and notifications are simulated. |
 
 Live until January 8, 2027 at 08:00 UTC or until the shared budget runs out. [Replay two recorded calls](https://thomas992001.github.io/Say-It-Back-Hackmas/decision.html) at any time.
@@ -134,6 +137,8 @@ Joan challenges the location of her glasses. Her daughter Ruth sees the disputed
 <summary>Live, local and recorded experiences · What processes your data?</summary>
 
 **Live text.** The [public service](showcase/public.py) runs separately from the private family phone on the same Sprite. It exposes no routes to the private diary or family management tools. After you agree, Fly.io and Anthropic process your text and recent turns. The connector supplies the model credential outside the app. The public app keeps the conversation in memory. The [usage ledger](showcase/allowance.py) stores aggregate charges and outstanding reservations. Provider retention policies still apply.
+
+**Browser family app.** The [in-tab household](docs/family.py) runs the same call, book and rehearsal modules as the full app in a separate worker for each tab. Practice as Joan and Ruth. The clock and family messages are simulated. The app loads static files, including recorded clips for some replies. It sends no typed questions or answers to a server. Start over or reload to reset the household. Full account management and optional services stay outside this demo.
 
 **Local family app.** The no-key demo uses local rules, fictional examples and prerecorded speech. It keeps state in memory. In a separately configured installation, the optional [text diary](sayitback/diary.py) can rebuild a call after restart and track which version of an answer was paused.
 

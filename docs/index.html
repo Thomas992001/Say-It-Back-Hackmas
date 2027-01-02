@@ -7,20 +7,20 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; media-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data:">
 <title>Say It Back · Joan gets the last word</title>
-<meta name="description" content="A bedside agent for questions that come back at 3 a.m. Joan can stop a wrong answer. Try the guided tour or type a fictional question for Claude Opus 5.6 on a Fly Sprite.">
+<meta name="description" content="A voice-first AI companion for older adults and their families. Ask about everyday plans, check a change and pause a wrong answer.">
 <meta property="og:title" content="Say It Back · Joan gets the last word">
-<meta property="og:description" content="The phone keeps saying kitchen drawer. Joan has checked. Can she stop just that answer, even after a cold restart?">
+<meta property="og:description" content="Joan can check a ride, say back a change and stop a wrong answer. Try the family app in your browser or talk to Claude by text on a Fly.io Sprite.">
 <meta property="og:image" content="https://thomas992001.github.io/Say-It-Back-Hackmas/cover.png">
 <link rel="icon" href="moon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="page.css?v=20">
+<link rel="stylesheet" href="page.css?v=21">
 <script src="ease.js"></script>
 <script src="people.js" defer></script>
 <script src="scene.js" defer></script>
 <script src="page.js?v=28" defer></script>
 </head>
 <body data-kind="night" class="idle lights">
-<a class="skip" href="#tour">Skip to the 90-second tour</a>
+<a class="skip" href="#family">Skip to the family app</a>
 <header>
 <a class="brand" href="./">Say It Back</a>
 <details id="ease">
@@ -38,7 +38,7 @@
 <label><input type="radio" name="movement" value="off"> Off</label></fieldset>
 </div>
 </details>
-<nav aria-label="Explore"><a href="#test">Sprite test</a><a href="#film">Video</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Code</a></nav>
+<nav aria-label="Explore"><a id="tour" href="tour.html">90s tour</a><a href="#test">Sprite test</a><a href="#film">Video</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Code</a></nav>
 </header>
 <main id="main">
 <!-- One circle of light. It reaches Joan, and stops before Ruth. -->
@@ -48,18 +48,17 @@
 <div class="layer dim" aria-hidden="true"></div>
 <div class="layer lit" aria-hidden="true"></div>
 <div class="speaking"><div class="col">
-<p class="clock">3:10 a.m., Joan’s bedroom</p>
-<div id="hook"><h1 id="headline" class="huge">The drawer is&nbsp;empty.</h1>
-<p>Joan asked for her glasses. The phone says “In the kitchen drawer.” She’s looked twice. Can she make it stop?</p></div>
+<p class="clock">A voice-first family companion</p>
+<div id="hook"><h1 id="headline" class="huge">Her plans. <br>Her say.</h1>
+<p>Joan can check a ride, repeat a change in her own words and stop a wrong answer.</p></div>
 </div></div>
-<div class="room"><a class="big" id="tour" href="tour.html"><span>Try the tour</span> <small>90 seconds</small></a></div>
+<div class="room"><a class="big" id="family" href="family.html"><span>Open family app</span> <small>Local demo</small></a></div>
 </div>
 <div class="side">
 <a class="main" id="live-call" rel="noreferrer" href="https://joan--say-it-back--default--thomas-koh.sprites.app/">Try live Claude ↗</a>
-<a class="other" href="decision.html">Replay two calls</a>
-<p>Live demo · fictional English only</p>
+<p>Glasses &amp; scarf · fictional text only</p>
 </div>
-<div id="ruth"><div><h2>Her daughter Ruth is asleep</h2><p>She saved that answer. She can check it in the morning.</p></div><div id="ruth-near" aria-hidden="true"></div></div>
+<div id="ruth"><div><h2>Her daughter, Ruth</h2><p>She can review a question and try a correction before Joan hears it.</p></div><div id="ruth-near" aria-hidden="true"></div></div>
 </section>
 <section id="test" class="band compare" aria-labelledby="compare-title">
 <p class="when">Earlier private Fly Sprite test, 1 January 2027, text only</p>
@@ -86,10 +85,10 @@
 </main>
 <footer class="band under">
 <h2>Behind the phone</h2>
-<p class="alternate"><button type="button" class="other" id="start">Practice with browser rules</button></p>
+<p class="alternate"><button type="button" class="other" id="start">Practice with browser rules</button> <a class="other" href="decision.html">Replay two calls</a></p>
 <details id="privacy"><summary>What happens to my words?</summary><p>The live call is optional. Use invented English only. After you agree, your text and recent turns go to Fly.io and Anthropic. The app keeps the conversation in memory and a separate usage total on disk. No microphone, contacts or real calls. Provider policies still apply.</p><p>The tour uses scripted choices. They stay in this page until you restart or reload it. You don’t need to type or speak.</p><p>The separate practice call uses Python rules in your browser. Typed words stay in that tab. Resetting ends the worker and clears the display. There’s no account, analytics script or contact list. GitHub Pages serves the files and receives normal page requests. Use invented details only.</p><p>The optional microphone in practice uses your browser’s recognition service. It may send audio to its provider. You can decline and type or use the example. The recorded replies are synthetic. No real person is called, messaged or monitored.</p></details>
 <details><summary>Where does the AI run?</summary><p>Live Claude uses Opus 5.6 via the Anthropic connector on a Fly.io Sprite. Each fictional call lasts up to eight minutes or 12 questions. Try stopping the glasses answer while asking for the scarf. A separate button is required to restore an answer. The next night is simulated. If the shared budget runs out, the tour and replays still work.</p><p>In the earlier private Fly.io Sprite test, Claude interpreted Joan’s text through a connector. The phone checked which saved answers she still allowed. A diary on the Sprite let the phone recover each conversation after a cold stop.</p><p>The tour, browser practice and recorded replays run without a live model. The two Sprite calls tested the glasses and scarf only. The morning review and appointment in the tour are fictional choices. The filmed local voice test is separate.</p><a href="sprite-pair.json">Read the two Sprite calls</a></details>
-<details><summary>Who is this for?</summary><p>It’s a prototype for someone who wants to ask the same question again without waking a relative. Joan and Ruth are fictional. We haven’t tested it with older adults. It can miss an objection or misunderstand speech. It cannot provide medical advice or get emergency help.</p></details>
+<details><summary>Who is this for?</summary><p>Older adults and families who share everyday plans. The family app uses the project’s Python rules in this tab. It simulates time and family messages. The separate live Claude call covers glasses and scarf. Use fictional English only.</p><p>Joan and Ruth are fictional. We haven’t tested it with older adults. It can miss an objection or misunderstand speech. It cannot provide medical advice or get emergency help.</p></details>
 <p class="foot"><span>Say It Back · Fly.io Hack-mas</span><a href="runtime/NOTICES.txt">Runtime notices</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Source code</a></p>
 </footer>
 <dialog id="phone" aria-labelledby="title">

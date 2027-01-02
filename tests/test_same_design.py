@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ("index", "tour", "decision")
+PAGES = ("index", "tour", "decision", "family")
 
 
 class SameDesign(unittest.TestCase):

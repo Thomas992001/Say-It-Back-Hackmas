@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff6e6">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Say It Back · Family app</title>
+<link rel="icon" href="moon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="family.css">
+<script src="ease.js"></script>
+<script src="people.js" defer></script>
+<script src="family.js" defer></script>
+</head>
+<body data-kind="morning">
+<a class="skip" href="#panel">Skip to the family app</a>
+<header>
+  <a class="brand" href="./">← Say It Back</a>
+  <details id="ease">
+    <summary>Easier to see</summary>
+    <div class="choices">
+      <fieldset><legend>Letters</legend>
+        <label><input type="radio" name="text" value="normal" checked> Big</label>
+        <label><input type="radio" name="text" value="bigger"> Bigger</label>
+        <label><input type="radio" name="text" value="biggest"> Biggest</label>
+      </fieldset>
+      <fieldset><legend>Colours</legend>
+        <label><input type="radio" name="colours" value="soft" checked> Soft</label>
+        <label><input type="radio" name="colours" value="strong"> Strong</label>
+      </fieldset>
+      <fieldset><legend>Movement</legend>
+        <label><input type="radio" name="movement" value="on" checked> On</label>
+        <label><input type="radio" name="movement" value="off"> Off</label>
+      </fieldset>
+    </div>
+  </details>
+  <button id="reset" class="text" type="button">Start over</button>
+</header>
+<main>
+  <section id="plan" aria-label="Family plan">
+    <div id="portrait" class="lit" aria-hidden="true"></div>
+    <div class="paper">
+      <div class="row"><h1>Joan’s week</h1><button id="edit" class="text" disabled>Edit plan</button></div>
+      <p id="agenda">Friday · Pickup 9:15 am · Visit 10:00 am</p>
+      <details id="more">
+        <summary>More plans</summary>
+        <ul id="week"></ul>
+      </details>
+    </div>
+  </section>
+  <section id="panel" tabindex="-1" aria-label="Family app">
+    <div class="modes" role="group" aria-label="Choose a view">
+      <button type="button" data-mode="ask" aria-pressed="true" disabled>Ask</button>
+      <button type="button" data-mode="change" aria-pressed="false" disabled>Say it back</button>
+      <button type="button" data-mode="review" aria-pressed="false" disabled>Family<span id="count"></span></button>
+    </div>
+    <div id="content">
+      <p id="loading" role="status">Opening Joan’s family book…</p>
+      <noscript>Enable JavaScript to use the app.</noscript>
+      <a href="tour.html">Take the 90-second tour</a>
+    </div>
+    <div id="notice" role="status"></div>
+    <div id="error" role="alert"></div>
+  </section>
+</main>
+<footer>
+  <p>Browser rules · Fictional English only. Changes stay in this tab. No real calls or alerts.</p>
+  <a href="https://joan--say-it-back--default--thomas-koh.sprites.app/" rel="noreferrer">Try live Claude ↗</a>
+</footer>
+<dialog id="editor" aria-labelledby="edit-title">
+  <form id="schedule" autocomplete="off">
+    <h2 id="edit-title">Change the visit</h2>
+    <p>The new plan will start a fresh confirmation.</p>
+    <label>Day<select id="day"><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></label>
+    <label>Pickup with Tom<select id="pickup"><option value="8:00">8:00 am</option><option value="8:30">8:30 am</option><option value="9:00">9:00 am</option><option value="9:15">9:15 am</option><option value="9:30">9:30 am</option></select></label>
+    <label>Appointment<select id="time"><option value="10:00">10:00 am</option><option value="10:30">10:30 am</option><option value="11:00">11:00 am</option><option value="11:30">11:30 am</option></select></label>
+    <div class="actions"><button class="main" type="submit">Save &amp; try it</button><button class="text" type="button" id="cancel">Cancel</button></div>
+  </form>
+</dialog>
+</body>
+</html>
