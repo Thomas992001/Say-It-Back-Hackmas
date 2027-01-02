@@ -16,7 +16,7 @@ const DAYS = ["Wednesday", "Thursday", "Friday"];
 const TEXT = {
   change: { you: "You are Joan, 84. Say it back.", family: "What Ruth gets", lead: "AI listens, and is never told the right answer. Plain code compares what it heard with the plan.",
             empty: "Press Answer. Every step it takes will be shown here.", none: "Nothing yet. Ruth is Joan's daughter." },
-  night: { you: "You are Joan, 84. Ask it anything, as often as you like.", family: "Her daughter Ruth is asleep", lead: "AI listens. Plain code picks the answer. Her family writes the book it answers from.",
+  night: { you: "You are Joan, 84. Ask it anything, as often as you like.", family: "Her daughter Ruth is asleep", lead: "Joan’s family writes the replies. The phone can miss spoken or typed objections. Use Pause to stop a reply.",
            empty: "Nothing yet tonight. Ask one of these, and every step it takes will be shown here.",
            none: "She is only woken if Joan is hurt, is going out, or asks for her." },
 };
@@ -69,7 +69,11 @@ const isOff = (button) => button.getAttribute("aria-disabled") === "true";
 const lights = (is) => document.body.classList.toggle("lights", is);
 const quiet = () => EASE.voice === "off";
 // For a screen reader, only when the phone itself isn't speaking: two voices at once help nobody.
-const aloud = (text) => { $("aloud").textContent = ""; setTimeout(() => { $("aloud").textContent = text; }, 60); };
+const aloud = (text) => {
+  const mine = run;
+  $("aloud").textContent = "";
+  setTimeout(() => { if (mine === run) $("aloud").textContent = text; }, 60);
+};
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const reading = (line) => Math.max(1400, line.length * 62);
@@ -159,6 +163,7 @@ async function sayAll(lines, addresses = []) {
   const sounds = voiceTrouble ? [] : addresses.map((a) => { const s = new Audio(a); s.preload = "auto"; return s; });
   let i = 0;
   for (const page of pages(lines)) {
+    if (mine !== run) return false;
     put(page, "wait");
     for (const p of [...$("words").children]) {
       if (mine !== run) return false;
@@ -183,7 +188,7 @@ async function post(path, body) {
 // moment a reply is being worked out is she held back.
 function hold(on) {
   busy = on;
-  document.querySelectorAll("#samples button, #typed button").forEach((x) => off(x, on));
+  document.querySelectorAll("#samples button, #typed button, #answer-pauses button, #dawn").forEach((x) => off(x, on));
 }
 
 const face = (words, usable) => { $("big-words").textContent = words; off($("big"), !usable); };
@@ -315,13 +320,13 @@ function lamp(which) { const i = el("i", `lamp ${which}`.trim()); i.setAttribute
 const STATE = { "": "answered", off: "nobody has answered this yet", ring: "Ruth was woken" };
 function lamps(where, list) {
   $(where).replaceChildren(...list.map((turn) => {
-    const li = el("li"); li.append(lamp(lampOf(turn)), el("span", "", turn.at), el("span", "sr", ` a.m., \u201c${turn.said}\u201d, ${clarifying(turn) ? "the phone asked for clarification" : STATE[lampOf(turn)]}`)); return li;
+    const li = el("li"); li.append(lamp(lampOf(turn)), el("span", "", turn.at), el("span", "sr", ` a.m., \u201c${turn.said}\u201d, ${turn.closed_review ? "answer still paused" : clarifying(turn) ? "the phone asked for clarification" : STATE[lampOf(turn)]}`)); return li;
   }));
 }
 
 const result = (turn) => (kind === "change"
   ? turn.verdict === "wrong" ? WRONG[turn.wrong_about] : turn.unknown ? "Not in the plan, so it says so and asks Ruth" : WORDS[turn.verdict]
-  : turn.topic === "clarify:declined" ? "Joan did not confirm" : clarifying(turn) ? "Asked Joan to confirm" : turn.woke ? AWAKE[turn.verdict] || "Ruth is woken" : turn.disputed ? "Joan paused this answer" : turn.unknown ? "Nobody has answered this yet" : turn.by ? `Answered in ${turn.by.who}'s own words` : "Answered");
+  : turn.topic === "clarify:declined" ? "Joan did not confirm" : clarifying(turn) ? "Asked Joan to confirm" : turn.woke ? AWAKE[turn.verdict] || "Ruth is woken" : turn.disputed ? "Joan paused this answer" : turn.closed_review ? "The answer stayed paused" : turn.unknown ? "Nobody has answered this yet" : turn.by ? `Answered in ${turn.by.who}'s own words` : "Answered");
 
 // What she means, for anyone reading. The listener only ever picks one of these, and writes no words of its own.
 const MEANS = { day: "She wants to know which day the hospital is.", time: "She wants to know what time the hospital is.", place: "She wants to know where the hospital visit is.",
@@ -338,6 +343,11 @@ function steps(turn, n) {
   const out = [], add = (title, by, text, cls = "") => { const li = el("li", cls); li.append(el("b", "", title), " ", el("i", "", by), ...[].concat(text).map((t) => (typeof t === "string" ? el("p", "", t) : t))); out.push(li); return li; };
   const night = kind === "night", claude = turn.listener === "claude", said = `\u201c${turn.said}\u201d`, h = turn.heard;
   add("Heard her", ears[n] || "Picked or typed, so nothing to hear", turn.unsure ? [said, "A day or a number was hard to make out, so it can't count as right."] : said);
+  if (night && turn.closed_review) {
+    add("Kept the answer paused", "Family book", "The check was already closed. No new reminder was added.");
+    add("Said it", "Bedside phone", turn.reply.join(" "));
+    return out;
+  }
   if (night && clarifying(turn)) {
     if (turn.topic === "clarify:declined") {
       add("Left the answer open", "Phone rules", turn.reply.join(" "));
@@ -374,13 +384,14 @@ function steps(turn, n) {
 
 function why() {
   const n = chosen >= 0 ? chosen : call.turns.length - 1, turn = call.turns[n];
-  $("why").hidden = !turn;
-  if (!turn) return;
+  // Leave a retired reply in the history, but only reopen it on an explicit click.
+  $("why").hidden = !turn || (chosen < 0 && !!turn.by && !call.answers.some(a => a.edition === turn.by.edition));
+  if ($("why").hidden) return;
   const before = call.turns.slice(0, n + 1).filter((t) => sameAs(t) === sameAs(turn)).length;
-  const title = el("h3", "", kind === "change" ? result(turn) : turn.woke ? "Ruth was woken." : turn.disputed ? "Joan paused this answer." : turn.unknown ? "Nobody has answered this yet." : call.turns.slice(0, n).some((t) => t.woke) ? "Answered." : "Answered. Ruth left asleep."); title.id = "why-title";
+  const title = el("h3", "", kind === "change" ? result(turn) : turn.woke ? "Ruth was woken." : turn.disputed ? "Joan paused this answer." : turn.closed_review ? "The answer stayed paused." : turn.unknown ? "Nobody has answered this yet." : call.turns.slice(0, n).some((t) => t.woke) ? "Answered." : "Answered. Ruth left asleep."); title.id = "why-title";
   const head = el("div", "verdict"), words = el("div");
   words.append(title);
-  if (kind === "night") words.append(el("p", "", turn.woke ? `${result(turn)}.`.replace("Ruth is woken: ", "") : turn.disputed ? "Ruth will see Joan’s objection in the morning." : turn.unknown ? "Ruth sees the question in the morning."
+  if (kind === "night") words.append(el("p", "", turn.woke ? `${result(turn)}.`.replace("Ruth is woken: ", "") : turn.disputed ? "Ruth will see Joan’s objection in the morning." : turn.closed_review ? "No new check for Ruth." : turn.unknown ? "Ruth sees the question in the morning."
     : `${TIMES[before - 1] || `Time number ${before}`} time tonight.${before > 1 ? " Joan was not told that." : ""}`));
   head.append(lamp(lampOf(turn)), words);
   const list = el("ol", "steps"); list.append(...steps(turn, n));
@@ -416,10 +427,12 @@ function messages(where, items, label) {
 }
 
 function tally() {
-  const asked = call.turns.length, kept = call.turns.filter((t) => t.unknown).length, woken = call.turns.filter((t) => t.woke).length;
-  const answered = asked === kept ? "" : ` It answered ${many(asked - kept)}`;
-  const saved = kept ? `${answered ? ", and" : " It"} kept ${kept === 1 ? "one question" : `${kept} questions`} for Ruth.` : ".";
-  return `Joan asked ${many(asked)}.${answered}${saved} ${woken ? `Ruth was woken ${many(woken)}.` : "Ruth slept."}`;
+  const asked = call.turns.length, kept = call.turns.filter((t) => t.unknown && !t.closed_review).length, woken = call.turns.filter((t) => t.woke).length;
+  const closed = call.turns.filter(t => t.closed_review).length;
+  const answered = asked === kept + closed ? "" : ` It answered ${many(asked - kept - closed)}`;
+  const saved = kept ? `${answered ? ", and" : " It"} kept ${kept === 1 ? "one question" : `${kept} questions`} for Ruth.` : answered ? "." : "";
+  const paused = closed ? ` It withheld a paused answer ${many(closed)}.` : "";
+  return `Joan asked ${many(asked)}.${answered}${saved}${paused} ${woken ? `Ruth was woken ${many(woken)}.` : "Ruth slept."}`;
 }
 
 function drawNight() {
@@ -452,17 +465,15 @@ function morning() {
   $("morning-title").replaceChildren(`Joan asked ${many(asked)}.`, el("br"), woken ? `You were woken ${many(woken)}.` : "You slept.");
   $("morning-tally").textContent = tally().replace(/^Joan asked .*?\. ?/, "").replace(/ ?Ruth (slept|was woken .*?)\.$/, "");
   $("morning-text").textContent = call.morning;
-  messages("morning-list", call.family.filter((m) => m.when === "soon" && !/couldn't answer/.test(m.text)), { soon: "For you to look at" });
   $("nights").hidden = !past.length;
   $("nights").replaceChildren(...past.map(({ day, turns }) => {
     const li = el("li"), dark = turns.filter((t) => t === "off").length;
     li.append(el("b", "", day), ...turns.map(lamp), el("span", "sr", `${turns.length} questions, ${dark ? `${dark} still dark` : "every lamp lit"}`)); return li;
   }));
   lamps("lamps", call.turns);
-  const unknown = call.turns.map((turn, n) => ({ turn, n })).filter(({ turn }) => turn.unknown || turn.disputed);
-  $("teach").hidden = !unknown.length;
-  $("teach-title").textContent = unknown.length === 1 ? "One lamp is still dark. Only you can light it." : `${unknown.length} lamps are still dark. Only you can light them.`; $("teach-lead").textContent = "Try a reply before you save it. Change the question to see where the phone will stay quiet.";
-  $("teach-list").replaceChildren(...unknown.map(({ turn, n }) => teachForm(turn, n)));
+  $("teach").hidden = !call.reviews.length;
+  $("teach-list").replaceChildren(...call.reviews.map(teachForm));
+  reviewCount();
   $("next").textContent = nights < DAYS.length - 1 ? "Go to the next night" : "Spend that night again";
   $("week").value = call.week;
   book(); log();
@@ -473,19 +484,58 @@ function morning() {
 
 let past = [];                            // the lamps of the nights before this one
 const writer = () => $("as").value || "Ruth";
-const change = async (path, body) => { call = { ...call, ...(await post(path, { id: call.id, as: writer(), ...body })) }; book(); return call; };
+const change = async (path, body) => {
+  const id = call.id, updated = await post(path, { id, as: writer(), ...body });
+  if (call?.id !== id) throw new Error("The call changed. Check the latest book.");
+  call = { ...call, ...updated }; book(); return updated;
+};
 
-function teachForm(turn, n) {
+function reviewCount() {
+  // Reconcile ordinary rows without rebuilding other drafts or saved-answer controls.
+  const open = new Set(call.reviews.filter(r => !r.review).map(r => r.turn));
+  for (const form of Array.from($("teach-list").children)) {
+    if (form.sourceTurn === undefined || form.savedQuestion || open.has(form.sourceTurn)) continue;
+    const draft = form.querySelector("textarea").value;
+    if (draft.trim()) {
+      const note = el("div", "notice");
+      note.append(el("p", "", call.turns[form.sourceTurn].said), el("p", "", "This question no longer needs a reply. Your draft was not saved."), el("p", "quote", draft));
+      form.replaceWith(note);
+    } else form.remove();
+  }
+  messages("morning-list", call.family.filter((m) => m.when === "soon" && m.unanswered === undefined), { soon: "For you to look at" });
+  const left = call.reviews.length;
+  $("teach-title").textContent = left === 1 ? "One question needs your review." : left ? `${left} questions need your review.` : "No questions left to review.";
+  $("teach-lead").textContent = left ? "Try a reply before you save it. Change the question to see where the phone will stay quiet." : "";
+}
+
+function teachForm(check, n) {
   const form = el("form"), box = el("textarea"), name = `say-${n}`, said = el("p", "said"), care = el("p", "care"), save = el("button", "main", "Light it for tonight"), listen = el("button", "other", "Hear it");
+  if (!check.review) form.sourceTurn = check.turn;
   const label = el("label", "", "What should it say?");
   label.htmlFor = box.id = name; box.rows = 2; box.maxLength = 200; said.setAttribute("role", "status"); care.setAttribute("role", "alert");
   save.type = "submit"; listen.type = "button"; care.hidden = listen.hidden = true;
-  if (turn.said === PHOTO) box.value = "The man in the photo is your brother Jack, with you at Whitby. You both got sunburnt.";
-  if (turn.said === DEMO_Q && !box.value) box.value = DEMO_A;
-  const trial = controls(n, box, save, listen, said);
+  if (!check.review && check.question === PHOTO) box.value = "The man in the photo is your brother Jack, with you at Whitby. You both got sunburnt.";
+  if (!check.review && check.question === DEMO_Q && !box.value) box.value = DEMO_A;
+  const trial = controls(check, n, box, save, listen, said);
   const row = el("p", "play"); row.append(save, listen);
-  form.append(el("p", "quote", `“${turn.disputed || turn.said}”`), label, box, trial.panel, care, row, said);
-  if (turn.disputed) form.prepend(el("p", "notice", `Paused after Joan said “${turn.said}” Check the original question before writing a replacement.`));
+  const quote = el("p", "quote", `“${check.question}”`);
+  form.append(quote, label, box, trial.panel, care, row, said);
+  const close = el("button", "other", "Keep it paused and close this check");
+  if (check.review) {
+    const reason = check.manual ? `Paused by button on ${check.day}.` : `Paused on ${check.day} after Joan said “${check.objection}”`;
+    form.prepend(el("p", "notice", reason + " Check the original question before writing a replacement."));
+    close.type = "button";
+    close.onclick = async () => {
+      close.disabled = true;
+      try {
+        await change("/api/close-check", { review: check.review, turn: check.turn });
+        reviewCount();
+        said.className = "said"; said.textContent = "Check closed. This answer stays paused.";
+        form.replaceChildren(quote, said);
+      } catch (err) { said.className = "said no"; said.textContent = err.message; close.disabled = false; }
+    };
+    row.append(close);
+  }
   form.rehearse = trial.refresh;
   let worried = "";
   box.oninput = () => { care.hidden = true; worried = ""; trial.reset(); };
@@ -496,8 +546,8 @@ function teachForm(turn, n) {
       const done = await change("/api/teach", { ...trial.payload(), anyway: worried === box.value });
       if (done.care) { care.textContent = done.care; care.hidden = false; worried = box.value; save.textContent = "Light it anyway"; return; }
       care.hidden = true; save.textContent = "Save changes";
-      said.textContent = `Saved by ${writer()}. Ready on the next call.`; trial.saved(); lamps("lamps", call.turns); log();
-      const left = call.turns.filter((t) => (t.unknown || t.disputed) && !t.taught).length; $("teach-title").textContent = left ? `${left === 1 ? "One lamp is" : `${left} lamps are`} still dark.` : "Every lamp is lit."; $("teach-lead").textContent = left ? "Try a reply before you save it. Change the question to see where the phone will stay quiet." : "Your answers are ready for the next call.";
+      close.remove(); form.savedQuestion = check.question;
+      said.textContent = `Saved by ${writer()}. Ready on the next call.`; trial.saved(done.saved); lamps("lamps", call.turns); log(); reviewCount();
       listen.hidden = !done.listen.length;
       listen.onclick = async () => { const mine = ++run; hush(); for (const a of done.listen) { if (mine === run) await play(new Audio(a)); } };
     } catch (err) { said.className = "said no"; said.textContent = err.message; }
@@ -514,7 +564,7 @@ function book() {
   $("answers").replaceChildren(...call.answers.map((a) => {
     const li = el("li"), out = el("button", "other", "Withdraw answer");
     out.type = "button"; out.append(el("span", "sr", `: ${a.asked[0]}`));
-    out.onclick = () => withdrawAnswer(a.asked[0], false).catch(refused);
+    out.onclick = () => withdrawAnswer(a.asked[0], false, a.edition).catch(refused);
     const words = el("div");
     words.append(el("p", "asked", a.asked.map((q) => `\u201c${q}\u201d`).join(" ")), el("p", "quote", a.say), el("p", "asked", `From ${a.by}${a.until ? (a.expired ? " · Expired " : " · Through ") + a.until : ""}`), out);
     li.append(lamp(""), words);
@@ -565,7 +615,8 @@ async function saveWeek(e) {
 function nextNight() {
   past.push({ day: DAYS[nights], turns: call.turns.map(lampOf) });
   last = call.id; nights = Math.min(nights + 1, DAYS.length - 1);
-  taught = call.turns.filter((t) => t.taught).map((t) => (t.disputed || (t.said === PHOTO ? PHOTO_AGAIN : t.said)));
+  taught = [...new Set([...call.turns.filter((t) => t.taught && !t.review).map((t) => t.said),
+    ...Array.from($("teach-list").children, form => form.savedQuestion).filter(Boolean)])].map(q => q === PHOTO ? PHOTO_AGAIN : q);
   scene("night");
   $("big").focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
@@ -630,6 +681,8 @@ function scene(next) {
     .forEach(([id, words]) => { $(id).textContent = words; });
   offer(); $("tally").hidden = true;
   $("live-answer").hidden = true;
+  $("answer-pauses").hidden = true;
+  $("answer-pauses").replaceChildren();
   $("whole").textContent = nights ? `Play ${DAYS[nights]} night` : "Play a whole night";
   $("turns").replaceChildren(); $("family").replaceChildren(); $("why").hidden = true;
   $("turns-empty").hidden = $("family-empty").hidden = false;
@@ -780,7 +833,7 @@ function notes() {
 }
 
 $("whole").onclick = wholeNight;
-$("dawn").onclick = morning;
+$("dawn").onclick = () => { if (!busy) morning(); };
 $("big").onclick = () => {
   if (busy || isOff($("big"))) return;
   stopNight(); night++;

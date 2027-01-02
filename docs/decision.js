@@ -36,7 +36,9 @@
     stop();
     source = "";
     el("audio").hidden = true;
-    el("confirm").hidden = el("reveal").hidden = true;
+    el("choices").hidden = el("confirm").hidden = el("reveal").hidden = true;
+    el("resolve").hidden = true;
+    for (const k of ["question","resolvePause","resolveKeep"]) el(k).textContent = "";
   }
 
   let clips;
@@ -69,6 +71,7 @@
   function clear() {
     mute();
     current = null;
+    el("resolvePause").disabled = el("resolveKeep").disabled = false;
     el("words").value = "";
     el("words").disabled = el("send").disabled = false;
     el("fallback").hidden = el("leave").hidden = el("remaining").hidden = true;
@@ -80,19 +83,22 @@
     verdict("");
   }
 
-  function show(row) {
+  function show(row, operation) {
     if (!row || typeof row.said !== "string" || typeof row.reply !== "string" ||
         !Array.isArray(row.paused) || !row.paused.every(k => items.includes(k)) ||
         (live && (typeof row.token !== "string" || !row.token))) throw Error();
+    if (live && (!Array.isArray(row.blocked) || !row.blocked.every(k => items.includes(k)))) throw Error();
+    const blocked = row.blocked || [];
     if (typeof row.delivered !== "boolean" || (row.delivered && (row.checked !== true ||
         row.action !== "ask" || !items.includes(row.target) ||
-        row.paused.includes(row.target)))) throw Error();
+        row.paused.includes(row.target) || blocked.includes(row.target)))) throw Error();
 
     clear();
     current = row;
     el("conversation").hidden = false;
-    const night = row.action === "night" || (row.action === "wait" && row.said === "[Next night]");
-    el("speaker").textContent = row.action === "confirm" ? "Button pressed" :
+    const night = live ? operation === "night" :
+      row.action === "night" || (row.action === "wait" && row.said === "[Next night]");
+    el("speaker").textContent = (live ? ["confirm","decline","resolvePause","resolveKeep"].includes(operation) : row.action === "confirm") ? "Button pressed" :
       night ? "Simulated next night" : "Joan";
     const said = el("said");
     const quote = row.evidence;
@@ -104,16 +110,17 @@
       said.textContent = row.said;
     }
     const item = items.includes(row.target) ? " · " + row.target : "";
-    el("decision").textContent = night ? "Checking both saved answers" :
+    el("decision").textContent = night ? (live ? "Same call · Next night" : "Checking both saved answers") :
+      row.silent === true ? "Silent this time" :
       (Object.hasOwn(actions,row.action) ? actions[row.action] : "Phone decision") + item;
     el("reply").textContent = row.reply;
     for (const name of items) {
       const paused = row.paused.includes(name);
       const missing = Array.isArray(row.next_active) && !row.next_active.includes(name);
-      el(name).textContent = paused ? "Paused" : missing ? "Unavailable" : "Active";
+      el(name).textContent = blocked.includes(name) ? "Check first" : paused ? "Paused" : missing ? "Unavailable" : "Active";
       el(name).classList.toggle("paused",paused || missing);
     }
-    if (row.delivered === true) {
+    if (row.delivered === true && row.silent !== true) {
       const id = playbackId;
       voices().then(table => {
         if (busy || id !== playbackId || row !== current || el("words").value) return;
@@ -131,11 +138,11 @@
       if (Number.isSafeInteger(row.remaining) && row.remaining >= 0) {
         el("remaining").hidden = false;
         el("remaining").textContent = row.remaining === 0
-          ? "No more questions in this call. You can end and clear it."
+          ? "No more questions in this call. You can still use the buttons."
           : row.remaining + (row.remaining === 1 ? " question left" : " questions left") + " in this call";
         el("words").disabled = el("send").disabled = row.remaining === 0;
       }
-      if (row.action === "review" && row.checked === true && !row.delivered &&
+      if (row.action === "review" && row.checked === true && !row.delivered && !blocked.includes(row.target) &&
           items.includes(row.target) && !row.paused.includes(row.target) && said.querySelector("mark")) {
         el("reveal").textContent = "Show " + row.target + " answer";
         el("reveal").hidden = false;
@@ -144,6 +151,27 @@
           items.includes(row.pending) && row.paused.includes(row.pending) && said.querySelector("mark")) {
         el("confirm").textContent = "Confirm restore · " + row.pending;
         el("confirm").hidden = false;
+      }
+      el("choices").hidden = el("reveal").hidden && el("confirm").hidden;
+      // Settling an earlier dispute would discard this turn’s one-use choice.
+      if (blocked.length && el("choices").hidden) {
+        const name = blocked[0];
+        const unopened = row.unconfirmed?.includes(name);
+        el("question").textContent = unopened ? "The " + name + " location is hidden. Allow a new request?" :
+          "Should I stop the " + name + " reminders?";
+        el("resolvePause").hidden = !!unopened;
+        el("resolvePause").textContent = "Pause " + name;
+        el("resolveKeep").textContent = unopened ? "Allow a new " + name + " request" : "Keep " + name + " on";
+        // After one choice the other item's buttons can occupy the same
+        // screen coordinates. A rapid second tap must not decide both.
+        if (operation === "resolveKeep" || operation === "resolvePause") {
+          const pause = el("resolvePause"), keep = el("resolveKeep");
+          pause.disabled = keep.disabled = true;
+          setTimeout(() => {
+            if (current === row) pause.disabled = keep.disabled = false;
+          }, 650);
+        }
+        el("resolve").hidden = false;
       }
     }
     stage("ready");
@@ -207,7 +235,12 @@
     const data = {op};
     if (op !== "start") data.token = current.token;
     if ((op === "reveal" || op === "confirm") && (el(op).hidden || el("words").value)) return;
+    if (op === "decline" && (el("choices").hidden || el("words").value)) return;
     if (op === "reveal") data.item = current.target;
+    if (op === "resolvePause" || op === "resolveKeep") {
+      if (el("resolve").hidden || el(op).hidden || el(op).disabled || el("words").value || !current.blocked.length) return;
+      data.item = current.blocked[0];
+    }
     if (op === "ask") {
       data.text = el("words").value.trim();
       if (!data.text || el("words").disabled) return;
@@ -263,7 +296,7 @@
             !(op === "reveal" && row.target === data.item &&
               selected.action === "review" && row.said === selected.said &&
               row.evidence === selected.evidence)) throw Error();
-        show(row);
+        show(row, op);
       }
     } catch {
       if (job !== request) return;
@@ -292,7 +325,12 @@
 
   if (live) {
     for (const link of document.querySelectorAll('a[href="./"]')) {
-      link.href = "https://thomas992001.github.io/Say-It-Back-Hackmas/";
+      link.href = sprite ? "https://thomas992001.github.io/Say-It-Back-Hackmas/" : "./decision.html";
+    }
+    if (local) {
+      const replayLink = el("fallback").querySelector("a");
+      replayLink.href = "./decision.html";
+      replayLink.textContent = "Watch the recorded calls on this computer →";
     }
     el("mode").textContent = sprite ? "Claude · Live on Fly" : "Live Claude";
     el("intro").textContent = "Change your mind mid-sentence. Can you stop one answer and still hear the other tomorrow?";
@@ -305,7 +343,7 @@
       el("start").textContent = "I agree · Start with Claude →";
     }
     el("consent").hidden = false;
-    for (const name of ["start","end","confirm","night","reveal"]) el(name).onclick = () => submit(name);
+    for (const name of ["start","end","confirm","night","reveal","decline","resolvePause","resolveKeep"]) el(name).onclick = () => submit(name);
     el("ask").onsubmit = e => { e.preventDefault(); submit("ask"); };
     stage("idle");
   } else {

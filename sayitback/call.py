@@ -45,6 +45,7 @@ class Call:
         self.next_plan = next_plan or plan     # what her family changes in the morning counts from the next call
         self.series = ""
         self.stopped = set()
+        self.pending: dict[str, dict] = {}  # withdrawn edition -> family's open check, never a spoken fact
         self.visit = plan["visit"]
         self.confirmed: set[str] = set()
         self.misses = 0
@@ -89,9 +90,9 @@ class Call:
     def day_word(self, day: str) -> str:
         return "today" if day == DAYS[self.now.weekday()] else day
 
-    def tell(self, when: str, text: str) -> None:
+    def tell(self, when: str, text: str, **details) -> None:
         if not any(m["text"] == text for m in self.family):
-            self.family.append({"when": when, "text": text})
+            self.family.append({"when": when, "text": text, **details})
 
     # --- the call -----------------------------------------------------------
     def opening(self) -> list[str]:
@@ -152,7 +153,7 @@ class Call:
         candidates = [a for a in self.active() if a["asked"][0] in recently_heard]
         return match.choose(candidates, "Where is my " + request[1] + "?", 0)
 
-    def hear(self, said: str, by_model: Heard | None = None, unsure: bool = False) -> dict:
+    def hear(self, said: str, by_model: Heard | None = None, unsure: bool = False, *, replay_closed=None) -> dict:
         """`by_model` is a model's notes on the same words. `unsure`: a day or a number was hard to make out."""
         if self.over:
             raise RuntimeError("This call has ended. Start again.")
@@ -231,13 +232,30 @@ class Call:
         woken = sum(m["when"] == "now" for m in self.family)
         at = self.now
         lost = self.kind == "night" and by_model is None and not heard.flag and (verdict.label == "unclear" or heard.question == "other")
+        unknown = not by and (lost or verdict.label == "question" and heard.question in ("home", "other", "someone"))
+        # Resolve only unanswered questions, after alarms and active replies have priority.
+        review = closed = None
+        if unknown and not (dispute or checking or keeping or heard.flag):
+            if replay_closed:
+                review = closed = replay_closed
+            elif self.pending:
+                linked = rehearsal.select(list(self.pending.values()), said, at.date(), 0)
+                if linked:
+                    review = next(k for k, entry in self.pending.items() if entry is linked)
+                    if linked.get("closed"):
+                        closed = review
         if checking:
             reply = ["Take your time."]
         elif keeping:
             reply = ["I'll keep that answer."]
         elif dispute:
-            self.tell("soon", f'Please check the answer to “{dispute["asked"][0]}” before reusing it. Joan said: {quoted(said)}')
+            self.tell("soon", f'Please check the answer to “{dispute["asked"][0]}” before reusing it. Joan said: {quoted(said)}',
+                      review=rehearsal.key(dispute))
             reply = ["I'll stop saying that.", f"I'll ask {self.first_contact} to check."]
+        elif closed:
+            # Replaying a later closure must never change an earlier spoken promise.
+            self.events[-1]["closed_review"] = closed
+            reply = ["That answer is still paused.", f"If something is wrong, contact {self.first_contact} directly."]
         else:
             if lost and not by and not unsure and re.search(
                     r"\b(?:who|whose|where|what|when|which|how|do we know|do you know|is there|can you tell|will she|will he|will they|will that|am i|do i need|before|after|earlier|later)\b", self._said.lower()):
@@ -246,14 +264,21 @@ class Call:
                     reply.append(f"If something is wrong, contact {self.first_contact} directly.")
             else:
                 reply = list(by["say"]) if by else night.unsure(self, quoted(heard.said)) if lost else self.answer(heard, verdict)
-        unknown = not by and (lost or verdict.label == "question" and heard.question in ("home", "other", "someone"))
         topic = "lost" if lost and not by else "other" if by else heard.flag or heard.question or ("day" if verdict.label == "wrong" else verdict.label)
         turn = {"listener": "claude" if by_model is not None else "rules", "unsure": unsure, "unknown": unknown, "said": heard.said, "heard": heard.as_dict(), "verdict": verdict.label,
                 "wrong_about": verdict.wrong_about, "got": verdict.got, "reply": reply, "topic": topic,
-                "at": f"{at.hour % 12 or 12}:{at.minute:02d}", "by": by and {"who": by["by"], "about": by.get("about", ""), "asked": by["asked"][0]},
+                "at": f"{at.hour % 12 or 12}:{at.minute:02d}", "by": by and {"who": by["by"], "about": by.get("about", ""),
+                                                                            "asked": by["asked"][0], "edition": rehearsal.key(by)},
                 "woke": sum(m["when"] == "now" for m in self.family) > woken}
         if dispute:
-            turn.update(disputed=dispute["asked"][0], topic="paused", unknown=False)
+            edition = rehearsal.key(dispute)
+            turn.update(disputed=dispute["asked"][0], review=edition, topic="paused", unknown=False)
+            self.pending[edition] = {"asked": dispute["asked"], "said": turn["said"],
+                                     "day": DAYS[at.weekday()], "until": dispute.get("until", "")}
+        elif review:
+            turn["review"] = review
+            if closed:
+                turn["closed_review"] = True
         self.turns.append(turn)
         return turn
 
@@ -359,7 +384,8 @@ class Call:
         if topic == "home":
             self.tell("soon", f"{self.plan['person']} asked how she gets home from the hospital. That isn't settled.")
             return [f"I don't know how you're getting home yet. I'll ask {contact}."]
-        self.tell("soon", f"{self.plan['person']} asked something I couldn't answer: {quoted(self._said)}")
+        self.tell("soon", f"{self.plan['person']} asked something I couldn't answer: {quoted(self._said)}",
+                  unanswered=len(self.turns))
         return [f"I don't know that one. I'll ask {contact}."]
 
     def correction(self, verdict: Verdict) -> list[str]:

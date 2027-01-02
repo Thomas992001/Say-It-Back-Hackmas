@@ -35,7 +35,7 @@
       <button id="leave" type="button" hidden>Leave this call</button>
       <div id="consent" hidden>
         <h2>Try a fictional call.</h2>
-        <p>Joan has just heard where her glasses are. Ask about her scarf, change your mind or ask to stop one answer.</p>
+        <p>Each new call shows where Joan’s glasses are. Pauses from earlier calls don’t carry over.</p>
         <p id="local-terms">Use invented English text only. Each message and recent conversation go to Anthropic. This computer’s Claude account pays for requests. No microphone or dialing.</p>
         <div id="terms" hidden>
           <strong>Fictional English only. No personal details.</strong>
@@ -55,7 +55,7 @@
             <div class="row" id="audio" hidden>
               <button id="play" type="button">▶ Hear reply</button>
               <button id="slow" type="button">Play slower</button>
-              <button id="stop" type="button" hidden>Stop audio</button>
+              <button id="stop" type="button" hidden>Stop audio only</button>
             </div>
           </div>
           <div id="states">
@@ -68,8 +68,18 @@
           <button type="button" class="primary" id="next">Next turn →</button>
         </div>
         <form id="ask" hidden autocomplete="off">
-          <button type="button" id="reveal" class="primary" hidden></button>
-          <button type="button" id="confirm" hidden></button>
+          <div id="resolve" hidden>
+            <strong id="question"></strong>
+            <div>
+              <button type="button" id="resolvePause" class="primary"></button>
+              <button type="button" id="resolveKeep"></button>
+            </div>
+          </div>
+          <div id="choices" hidden>
+            <button type="button" id="decline">Not now</button>
+            <button type="button" id="reveal" class="primary" hidden></button>
+            <button type="button" id="confirm" hidden></button>
+          </div>
           <label for="words">Type for Joan · Fictional English only</label>
           <div class="row">
             <input id="words" type="text" required maxlength="140" placeholder="Type a question or correction" spellcheck="false" enterkeyhint="send">
@@ -77,6 +87,7 @@
           </div>
           <p id="remaining" hidden></p>
           <button type="button" id="night">Try the next night →</button>
+          <p><small>Silencing this reply leaves reminders on their current settings. Pausing an answer carries over to the next night. Ask to restore it and confirm to bring it back.</small></p>
         </form>
       </div>
     </div>

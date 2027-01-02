@@ -17,7 +17,9 @@ FILES = {"decision.html": "text/html; charset=utf-8", "decision.css": "text/css"
          "decision.js": "application/javascript", "moon.svg": "image/svg+xml",
          "voice/lines.json": "application/json"}
 FIELDS = {"ask": {"op","token","text"}, "start": {"op"}, "reveal": {"op","token","item"},
-          "end": {"op","token"}, "confirm": {"op","token"}, "night": {"op","token"}}
+          "end": {"op","token"}, "confirm": {"op","token"}, "night": {"op","token"},
+          "decline": {"op","token"}, "resolvePause": {"op","token","item"},
+          "resolveKeep": {"op","token","item"}}
 
 
 class Busy(Limit):
@@ -46,6 +48,14 @@ class Desk:
             raise Limit()
         queue.append(now)
 
+    def read_turn(self, session, text, role):
+        try:
+            return self.read(session, text, role)
+        except Limit:
+            # No extra inference. Let an existing protection survive a refused
+            # reservation in exactly the same way as an interrupted reading.
+            raise RuntimeError("Reading unavailable.") from None
+
     def run(self, body):
         if not isinstance(body, dict) or type(body.get("op")) is not str:
             raise ValueError()
@@ -56,7 +66,7 @@ class Desk:
             text = body["text"]
             if not isinstance(text, str) or not 1 <= len(text) <= 140 or not text.isprintable() or not text.strip():
                 raise ValueError()
-        if op == "reveal" and body["item"] not in ("glasses","scarf"):
+        if op in ("reveal","resolvePause","resolveKeep") and body["item"] not in ("glasses","scarf"):
             raise ValueError()
         self.sweep()
         with self.lock:
@@ -78,14 +88,19 @@ class Desk:
                 if op == "ask":
                     if left <= 0:
                         raise Limit()
+                    wait = 2
                     try:
                         self.admit(self.asks, 30)
+                        if not self.work.acquire(blocking=False):
+                            self.asks.pop()
+                            raise Limit()
                     except Limit:
                         # Rotate even on a refused turn so an old reveal or
                         # restoration can never be replayed after editing.
                         call.preview = call.s.offer = call.s.turn = None
                         self.current[call.rotate()] = (end, left, call)
-                        wait = max(1, min(60, int(61 - (now - self.asks[0]))))
+                        if len(self.asks) >= 30:
+                            wait = max(1, min(60, int(61 - (now - self.asks[0]))))
                         row = call.s.row(text, "busy", "none", False,
                                          "The phone is busy. Your settings are unchanged.")
                         raise Busy(dict(row, token=call.token, remaining=left,
@@ -94,12 +109,11 @@ class Desk:
         if op == "start":
             row = call.s.opening
         else:
-            if not self.work.acquire(blocking=False):
-                raise Limit()
             try:
-                row, _, _ = call.dispatch(body, self.read)
+                row, _, _ = call.dispatch(body, self.read_turn)
             finally:
-                self.work.release()
+                if op == "ask":
+                    self.work.release()
         with self.lock:
             if self.clock() >= min(end, self.until):
                 raise Closed()

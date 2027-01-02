@@ -269,6 +269,27 @@ class Book(Bench):
             call = self.ask("POST", "/api/say", {"id": call["id"], "said": s})[1]
         return call
 
+    def test_one_check_and_only_the_first_valid_decision_reaches_the_book(self):
+        q = "Where is my pen?"
+        with mock.patch.object(model, "ready", return_value=False), mock.patch.object(voice, "ready", return_value=False):
+            first = self.night(q)
+            post = lambda path, body: self.ask("POST", "/api/" + path, body)
+            self.assertEqual(post("teach", dict(id=first["id"], turn=0, say="Your pen is in the desk."))[0], 200)
+            second = self.night(q, "That's wrong.", q, after=first["id"])
+            self.assertEqual((len(second["reviews"]), len(second["family"])), (1, 1))
+            row = second["reviews"][0]
+            body = dict(id=second["id"], turn=row["turn"], review=row["review"], say="Your pen is on the shelf.")
+            self.assertEqual(post("close-check", body | {"as": "Priya"})[0], 403)
+            self.assertEqual(post("preview", body)[0], 200)
+            self.assertEqual(post("teach", body)[0], 200)
+            self.assertEqual(post("teach", dict(id=second["id"], turn=2, say="Your pen is on the chair."))[0], 400)
+            self.assertEqual(post("close-check", body)[0], 400)
+            next_call = self.night(q, "That's wrong.", after=second["id"])
+            self.assertEqual(next_call["turns"][0]["reply"], [body["say"]])
+            self.assertEqual(post("close-check", dict(id=next_call["id"], turn=1,
+                                                      review=next_call["reviews"][0]["review"]))[0], 200)
+            self.assertEqual(self.night(q, after=next_call["id"])["reviews"], [])
+
     def test_an_answer_written_in_the_morning_is_said_the_next_night(self):
         fake.state["notes"] = {"topic": "other", "same_as": 0}
         first = self.night("who's that man in the photo?")

@@ -273,15 +273,91 @@ def draft(words, day, through=""):
     return lines, (final.isoformat() if final else ""), care or warning
 
 
+def _save_conflict(item, question, day, *, editing=False):
+    if question in item["asked"]:
+        if not editing and valid(item, day):
+            return "This question already has a reply. Check the latest book before editing it."
+    elif match.choose([item], question, 0):
+        return "A similar question already has a reply. Withdraw that one before replacing it."
+    return ""
+
+
+def pause_choices(call):
+    """One button per edition returned on this call and still in the latest book."""
+    if call.kind != "night":
+        return []
+    live = {key(a): a for a in call.active()}
+    current = {key(a): a for a in call.next_plan["answers"]}
+    choices = {}
+    for n, turn in enumerate(call.turns):
+        source = turn.get("by")
+        if not source:
+            continue
+        edition = source["edition"]
+        if edition in choices or edition not in live or edition not in current:
+            continue
+        item, latest = live[edition], current[edition]
+        # New aliases are fine. A changed answer, author or date is not.
+        if (source["asked"] == item["asked"][0] == latest["asked"][0]
+                and turn["reply"] == item["say"] == latest["say"]
+                and source["who"] == latest["by"] and item.get("until") == latest.get("until")):
+            choices[edition] = {"turn": n, "edition": edition, "asked": source["asked"]}
+    return list(choices.values())
+
+
+def reviews(call):
+    """One form per open edition. Ordinary unanswered questions belong to this night."""
+    if call.kind != "night":
+        return []
+    source = {t["review"]: n for n, t in enumerate(call.turns) if t.get("disputed")}
+    rows = [{"review": edition, "turn": source.get(edition), "question": item["asked"][0],
+             "day": item["day"], **({"manual": True} if item.get("manual") else {"objection": item["said"]})}
+            for edition, item in call.pending.items() if not item.get("closed")]
+    seen = {q for item in call.pending.values() for q in item["asked"]}
+    day = call.now.date()
+    saved = [a for a in call.next_plan["answers"] if a.get("edition") and valid(a, day)]
+    for n, turn in enumerate(call.turns):
+        if not turn["unknown"] or "review" in turn or turn.get("taught") or turn["said"] in seen:
+            continue
+        seen.add(turn["said"])
+        # Keep every turn. Hide a form only while a saved reply prevents approval.
+        if any(_save_conflict(a, turn["said"], day) for a in saved):
+            continue
+        rows.append({"turn": n, "question": turn["said"]})
+    return rows
+
+
+def target(call, body):
+    """Resolve a form against the current book, never a question supplied by the browser."""
+    stale = "This check has changed or is already closed. Nothing was saved. Check the latest book."
+    if call.kind != "night":
+        raise book.Unclear("Choose a question from this night.")
+    if "edit" in body:
+        if "review" not in body and "turn" not in body:
+            for item in call.next_plan["answers"]:
+                if item.get("edition") and item["edition"] == body["edit"]:
+                    return {"question": item["asked"][0], "edit": body["edit"]}
+        raise book.Unclear(stale)
+    n = body.get("turn")
+    if n is not None and type(n) is not int:
+        raise book.Unclear(stale)
+    for row in reviews(call):
+        if "review" in body:
+            if row.get("review") and body["review"] == row["review"] and n == row["turn"]:
+                return row
+        elif n is not None and n == row["turn"]:
+            # A legacy form may refer only to its original, still-open local turn.
+            return row
+    raise book.Unclear(stale)
+
+
 def rehearsal(call, body, who):
     """Dry-run the actual local reply policy. No listener service, diary, audio or writes."""
     import copy
     from .call import Call
     from .night import clock_at
-    n = body.get("turn")
-    if type(n) is not int or not 0 <= n < len(call.turns) or call.kind != "night":
-        raise book.Unclear("Choose a question from this night.")
-    question = call.turns[n].get("disputed") or call.turns[n]["said"]
+    row = target(call, body)
+    question = row["question"]
     query = str(body.get("try") or "").strip() or question
     if len(query) > 600:
         raise book.Unclear("Try a shorter question.")
@@ -289,6 +365,8 @@ def rehearsal(call, body, who):
         raise book.Unclear("Write an answer in words.")
     lines, until, care = draft(body["say"], call.now.date(), body.get("through"))
     if relative(question):
+        if row.get("review") and row["day"] != DAYS[call.now.weekday()]:
+            raise book.Unclear("The question referred to a different day. Leave it paused and check with Joan.")
         dates = set(_WEEKDAY.findall(day_words(question, call.now.date())))
         if len(dates) != 1:
             raise book.Unclear("Ask about one day at a time.")
@@ -298,8 +376,9 @@ def rehearsal(call, body, who):
         until = event.isoformat()
     plan = copy.deepcopy(call.next_plan)
     for other in plan["answers"]:
-        if question not in other["asked"] and match.choose([other], question, 0):
-            raise book.Unclear("A similar question already has a reply. Withdraw that one before replacing it.")
+        conflict = _save_conflict(other, question, call.now.date(), editing="edit" in row)
+        if conflict:
+            raise book.Unclear(conflict)
     book.teach(plan, question, lines, who)
     proposed = plan["answers"][-1]
     if until:
@@ -315,5 +394,5 @@ def rehearsal(call, body, who):
     first = test(question, call.nights)
     if first["state"] != "speaks":
         raise book.Unclear("The clock, care plan or another response takes priority. Try a different question.")
-    return {"lines": lines, "until": until, "care": care, "question": question, "trial": query,
+    return {**row, "lines": lines, "until": until, "care": care, "trial": query,
             "nights": [test(query, i) for i in range(call.nights, 3)]}

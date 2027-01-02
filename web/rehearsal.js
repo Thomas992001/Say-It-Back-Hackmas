@@ -18,7 +18,7 @@ async function quickTrial() {
   } finally { $("fast").disabled = false; }
 }
 
-function controls(n, box, save, listen, said) {
+function controls(check, n, box, save, listen, said) {
   const panel = el("div", "preview"), trial = el("input"), date = el("select");
   const options = el("details"), summary = el("summary", "", "Try different words or limit the date");
   const dateLabel = el("label", "", "Last day to say this"), queryLabel = el("label", "", "What else might Joan ask?");
@@ -34,9 +34,10 @@ function controls(n, box, save, listen, said) {
   const result = el("div", "proof");
   result.setAttribute("aria-live", "polite");
   panel.append(options, result);
-  let version = 0, confirmed, stamp = "";
+  let version = 0, confirmed, stamp = "", edit = "";
   const identity = () => JSON.stringify([box.value, date.value, trial.value, writer(), call?.id]);
-  const payload = () => ({turn:n, say:box.value, through:date.value, try:trial.value, approved:confirmed});
+  const payload = () => ({...(edit ? {edit} : {turn:check.turn, review:check.review}),
+    say:box.value, through:date.value, try:trial.value, approved:confirmed});
   const current = () => Boolean(confirmed) && stamp === identity();
   function reset() {
     version++; confirmed = null; result.replaceChildren(); said.textContent = "";
@@ -69,13 +70,14 @@ function controls(n, box, save, listen, said) {
       if (mine === version) result.textContent = err.message;
     } finally { if (mine === version) save.disabled = false; }
   }
-  function saved() {
+  function saved(edition) {
+    edit = edition;
     save.disabled = true;
     const again = el("button", "other", nights < 2 ? "Ask again next night" : "Ask again tonight");
     again.type = "button";
     again.onclick = async () => {
       if (!current() || busy) return;
-      const q = trial.value.trim() || call.turns[n].disputed || call.turns[n].said;
+      const q = trial.value.trim() || check.question;
       nextNight();
       await tell(q);
       if (!$("live-answer").hidden) $("live-answer").scrollIntoView({block:"center"});
@@ -87,13 +89,13 @@ function controls(n, box, save, listen, said) {
   return {panel, reset, refresh, payload, current, saved};
 }
 
-async function withdrawAnswer(asked, live) {
+async function withdrawAnswer(asked, live, edition) {
   if (busy || !call) return;
   stopNight(); run++; hush();
   const id = call.id;
   hold(true);
   try {
-    const after = await post("/api/forget", {id, as:writer(), asked});
+    const after = await post("/api/forget", {id, as:writer(), asked, edition});
     if (!call || call.id !== id) return;
     call = after;
     taught = taught.filter(q => q !== asked);
@@ -106,6 +108,7 @@ async function withdrawAnswer(asked, live) {
       $("book-title").focus(); return;
     }
     const box = $("live-answer"), retest = el("button", "other", "Ask the same question again");
+    showLiveAnswer();
     retest.type = "button";
     retest.onclick = () => tell(call.turns.at(-1).said);
     box.replaceChildren(el("p", "", message), retest); box.hidden = false;
@@ -113,7 +116,72 @@ async function withdrawAnswer(asked, live) {
   } finally { hold(false); }
 }
 
+// Use only the editions the phone actually answered on this call. A tap never
+// submits a sentence, plays a reply or asks another question to test the pause.
+function pausePanel(panel, view, choose) {
+  panel.replaceChildren();
+  const choices = view?.pausable || [];
+  const paused = view?.reviews.filter(r => r.review) || [];
+  panel.hidden = !choices.length && !paused.length;
+  if (panel.hidden) return;
+  const status = el("p");
+  status.setAttribute("role", "status");
+  status.tabIndex = -1;
+  status.textContent = paused.map(r => "Paused · " + r.question).join("\n");
+  panel.append(status);
+  if (choices.length) panel.append(el("p", "", "The phone can miss spoken or typed objections. Tap an active reply to pause it."));
+  for (const choice of choices) {
+    const button = el("button", "other", "Pause · " + choice.asked);
+    button.type = "button";
+    button.onclick = async () => {
+      if (!button.isConnected || isOff(button)) return;
+      try { await choose(view, choice); }
+      catch (err) {
+        status.setAttribute("role", "alert");
+        status.textContent = "Pause not confirmed. " + err.message;
+      }
+    };
+    panel.append(button);
+  }
+  panel.append(el("p", "", "This rehearsal can’t call or alert anyone."));
+}
+
+async function pauseReply(view, choice) {
+  const receipt = await post("/api/pause", {id:view.id, ...choice});
+  if (receipt.id !== view.id || receipt.paused?.turn !== choice.turn ||
+      receipt.paused.edition !== choice.edition || receipt.paused.asked !== choice.asked ||
+      !receipt.reviews?.some(r => r.manual && r.review === choice.edition && r.question === choice.asked) ||
+      !Array.isArray(receipt.pausable) || receipt.pausable.some(r => r.edition === choice.edition)) {
+    throw new Error("The phone didn’t confirm the selected reply.");
+  }
+  return {...view, ...receipt, say:[], sounds:[], recorded:false,
+    answers:view.answers.filter(a => a.edition !== choice.edition)};
+}
+
+async function pauseAtNight(view, choice) {
+  if (busy || call !== view || document.body.dataset.kind !== "night") return;
+  stopNight(); hold(true); mic?.abort();
+  const current = view.turns.at(-1)?.by?.edition === choice.edition;
+  if (current) { run++; hush(); $("aloud").textContent = ""; }
+  try {
+    const after = await pauseReply(view, choice);
+    if (call !== view) return;
+    call = after;
+    taught = taught.filter(q => q !== choice.asked);
+    $("can").hidden = true; $("can-say").replaceChildren();
+    if (current) $("words").replaceChildren();
+    if (call.turns.at(chosen)?.by?.edition === choice.edition) {
+      $("why").hidden = true;
+      chosen = -1;
+    }
+    showLiveAnswer();
+    ready("Reply paused. Nobody was contacted.");
+    $("answer-pauses").querySelector('[role="status"]').focus();
+  } finally { if (call?.id === view.id) hold(false); }
+}
+
 function showLiveAnswer() {
+  pausePanel($("answer-pauses"), call, pauseAtNight);
   const lastTurn = call.turns.at(-1);
   const panel = $("live-answer");
   panel.hidden = true; panel.replaceChildren();
@@ -125,12 +193,11 @@ function showLiveAnswer() {
     panel.append(el("p", "", "Joan paused this answer. Ruth can check it in the morning."), again);
     panel.hidden = false;
   }
-  if (!lastTurn?.by || !call.answers.some(a => a.asked[0] === lastTurn.by.asked)) return;
+  const answer = lastTurn?.by && call.answers.find(a => a.edition === lastTurn.by.edition);
+  if (!answer) return;
   const withdraw = el("button", "other", "Withdraw this answer");
-  const disagree = el("button", "other", "Joan says “That’s wrong”");
-  withdraw.type = disagree.type = "button";
-  withdraw.onclick = () => withdrawAnswer(lastTurn.by.asked, true).catch(e => { panel.append(el("p", "", e.message)); });
-  disagree.onclick = () => tell("That's wrong.");
-  panel.append(el("p", "", "From " + lastTurn.by.who + " · “" + lastTurn.reply.join(" ") + "”"), withdraw, disagree);
+  withdraw.type = "button";
+  withdraw.onclick = () => withdrawAnswer(lastTurn.by.asked, true, answer.edition).catch(e => { panel.append(el("p", "", e.message)); });
+  panel.append(el("p", "", "From " + lastTurn.by.who + " · “" + lastTurn.reply.join(" ") + "”"), withdraw);
   panel.hidden = false;
 }

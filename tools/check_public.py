@@ -97,7 +97,8 @@ class LedgerTests(unittest.TestCase):
                                 cache_creation_input_tokens=0, cache_read_input_tokens=0)
         text = "Where is my scarf today?"
         primary = SimpleNamespace(stop_reason="end_turn", usage=usage, content=[
-            SimpleNamespace(type="text", text=json.dumps(dict(choice="ask_scarf", evidence=text)))])
+            SimpleNamespace(type="text", text=json.dumps(dict(act="locate_item_now", item="scarf",
+                owner="joan", new_place="", source="whole")))])
         with patch.object(reader.gateway, "LIST", reader.ROOT + "/list"), \
                 patch.object(reader, "connector") as connect:
             create = connect.return_value.messages.create
@@ -120,6 +121,40 @@ class LedgerTests(unittest.TestCase):
 
 
 class DeskTests(unittest.TestCase):
+    def test_refused_check_and_full_workers_do_not_erase_protection(self):
+        def refuse_check(session, text, role):
+            if role == "check":
+                raise Limit()
+            return dict(choice="pause_glasses", evidence=text)
+        self.desk.read = refuse_check
+        r = self.press(self.start(), "ask", text="Decision")
+        self.assertEqual(r["blocked"], ["glasses"])
+        self.held(r)
+        for _ in range(3):
+            self.assertTrue(self.desk.work.acquire(blocking=False))
+        try:
+            with self.assertRaises(Busy) as refusal:
+                self.press(r, "ask", text="Another question")
+            fresh = refusal.exception.args[0]
+            self.assertEqual(fresh["remaining"], r["remaining"])
+            self.assertEqual(fresh["blocked"], ["glasses"])
+            with self.assertRaises(Closed):
+                self.press(r, "resolveKeep", item="glasses")
+            r = self.press(fresh, "resolvePause", item="glasses")
+            self.assertEqual(r["paused"], ["glasses"])
+            r = self.press(r, "night")
+            self.assertEqual(r["paused"], ["glasses"])
+        finally:
+            for _ in range(3):
+                self.desk.work.release()
+        def refuse_request(*args):
+            raise Limit()
+        self.desk.read = refuse_request
+        r = self.press(r, "ask", text="Question")
+        self.held(r)
+        self.assertEqual(r["paused"], ["glasses"])
+        self.assertIsNone(self.press(r, "end"))
+
     def setUp(self):
         self.clock = Clock()
         self.outputs = []
@@ -153,7 +188,7 @@ class DeskTests(unittest.TestCase):
 
     def test_two_visitors_pause_independently(self):
         a, b = self.start(), self.start()
-        a = self.ask(a, "Stop my glasses reminders.", "pause_glasses")
+        a = self.ask(a, "Stop my glasses reminders.", "pause_glasses", "pause_glasses")
         b = self.ask(b, "My glasses again?", "ask_glasses", "ask_glasses")
         self.held(b)
         self.assertEqual(b["action"], "review")
@@ -177,7 +212,7 @@ class DeskTests(unittest.TestCase):
         self.held(self.press(self.start(), "reveal", item="scarf"))
 
     def test_restore_offer_only_survives_until_next_action(self):
-        p = self.ask(self.start(), "Stop glasses reminders.", "pause_glasses")
+        p = self.ask(self.start(), "Stop glasses reminders.", "pause_glasses", "pause_glasses")
         p = self.ask(p, "Please restart them.", "restore_glasses", "restore_glasses")
         self.assertEqual(p["pending"], "glasses")
         n = self.press(p, "night")
@@ -200,7 +235,7 @@ class DeskTests(unittest.TestCase):
         self.held(s)
         s = self.press(s, "reveal", item="scarf")
         self.held(s)
-        s = self.ask(s, "Stop glasses reminders.", "pause_glasses")
+        s = self.ask(s, "Stop glasses reminders.", "pause_glasses", "pause_glasses")
         s = self.ask(s, "Where did I put them?", "restore_glasses", "ask_glasses")
         self.assertEqual(s["pending"], "none")
         self.assertEqual(s["paused"], ["glasses"])
@@ -209,7 +244,7 @@ class DeskTests(unittest.TestCase):
     def test_expiry_at_exact_boundary(self):
         p = self.start()
         self.clock.now += LIFE - 1
-        p = self.ask(p, "Wait.", "wait")
+        p = self.ask(p, "Wait.", "wait", "wait")
         self.clock.now += 1
         with self.assertRaises(Closed):
             self.press(p, "night")
@@ -228,7 +263,7 @@ class DeskTests(unittest.TestCase):
             self.start()
 
     def test_rate_limit_preserves_pause_and_draft_without_replaying_permission(self):
-        row = self.ask(self.start(), "Stop.", "pause_glasses")
+        row = self.ask(self.start(), "Stop.", "pause_glasses", "pause_glasses")
         row = self.ask(row, "Allow again.", "restore_glasses", "restore_glasses")
         self.assertEqual(row["pending"], "glasses")
         self.desk.asks.extend([self.clock.now] * (30 - len(self.desk.asks)))
@@ -250,11 +285,63 @@ class DeskTests(unittest.TestCase):
     def test_question_limit_is_per_call(self):
         p = self.start()
         for _ in range(QUESTIONS):
-            p = self.ask(p, "One moment.", "wait")
+            p = self.ask(p, "One moment.", "wait", "wait")
         self.assertEqual(p["remaining"], 0)
         with self.assertRaises(Limit):
             self.press(p, "ask", text="One moment.")
         self.assertEqual(self.start()["remaining"], QUESTIONS)
+
+    def test_decline_rejects_both_old_and_new_attempts_to_reveal(self):
+        offer = self.ask(self.start(), "New topic", "ask_scarf", "ask_scarf")
+        before = self.desk.current[offer["token"]]
+        r = self.press(offer, "decline")
+        self.held(r)
+        self.assertEqual(r["action"], "wait")
+        self.assertEqual(r["remaining"], offer["remaining"])
+        self.assertEqual(self.desk.current[r["token"]], before)
+        self.assertNotIn("scarf", before[2].s.heard)
+        with self.assertRaises(Closed):
+            self.press(offer, "reveal", item="scarf")
+        self.held(self.press(r, "reveal", item="scarf"))
+        self.assertNotIn("scarf", before[2].s.heard)
+
+    def test_decline_last_restore_without_question_or_night_change(self):
+        r = self.ask(self.start(), "Objection", "pause_glasses", "pause_glasses")
+        for _ in range(QUESTIONS - 2):
+            r = self.ask(r, "Time", "wait")
+        p = self.ask(r, "Restore", "restore_glasses", "restore_glasses")
+        session = self.desk.current[p["token"]][2].s
+        before = (session.base.nights, dict(session.heard), dict(session.disabled))
+        r = self.press(p, "decline")
+        self.assertEqual((r["remaining"],r["pending"],r["paused"]), (0,"none",["glasses"]))
+        self.held(r)
+        self.assertEqual((session.base.nights, session.heard, session.disabled), before)
+        with self.assertRaises(Closed):
+            self.press(p, "confirm")
+        attempt = self.press(r, "confirm")
+        self.held(attempt)
+        self.assertEqual(attempt["paused"], ["glasses"])
+        self.assertEqual(self.press(attempt, "night")["paused"], ["glasses"])
+
+    def test_decline_without_offer_does_not_invent_a_turn(self):
+        a = self.start()
+        session = self.desk.current[a["token"]][2].s
+        before = list(session.history)
+        r = self.press(a, "decline")
+        self.held(r)
+        self.assertEqual(session.history, before)
+        self.assertEqual(r["action"], "clarify")
+
+    def test_reconsidering_after_decline_needs_fresh_proposal(self):
+        p = self.ask(self.start(), "Objection", "pause_glasses", "pause_glasses")
+        p = self.ask(p, "Reinstate", "restore_glasses", "restore_glasses")
+        r = self.press(p, "decline")
+        self.assertEqual(r["pending"], "none")
+        p = self.ask(r, "Reconsider", "restore_glasses", "restore_glasses")
+        self.assertEqual(p["paused"], ["glasses"])
+        r = self.press(p, "confirm")
+        self.assertEqual((r["paused"], r["action"]), ([], "confirm"))
+        self.held(r)
 
 
 if __name__ == "__main__":

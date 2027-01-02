@@ -2,25 +2,41 @@
 
 **Her family can save an answer. Joan can stop it.**
 
-[Try live Claude on Fly](https://joan--say-it-back--default--thomas-koh.sprites.app/) · [Practice and evidence](https://thomas992001.github.io/Say-It-Back-Hackmas/) · [Watch the 23-second call](https://thomas992001.github.io/Say-It-Back-Hackmas/#film) · [Inspect the Sprite test](https://thomas992001.github.io/Say-It-Back-Hackmas/#test)
+> **Private review build.** Open the [90-second tour](docs/tour.html) in a local browser, then try the full app below. The tour uses fictional choices and recorded evidence. The hosted call and GitHub Pages are closed. [Inspect the historical Sprite calls](docs/sprite-pair.json) · [Watch the local voice demo](docs/phone.mp4)
 
-[![In a bedroom at 3:10 a.m., Joan checks an empty drawer next to her phone.](docs/cover.png)](https://thomas992001.github.io/Say-It-Back-Hackmas/)
+![In a bedroom at 3:10 a.m., Joan checks an empty drawer next to her phone.](docs/cover.png)
 
 Joan can ask the same question a dozen times at night. Her daughter Ruth is asleep. The bedside agent can patiently repeat a family answer. That becomes a problem when the answer is wrong.
 
 ## Give Joan the last word
 
-[Start a live call](https://joan--say-it-back--default--thomas-koh.sprites.app/) and use your own **fictional English text**. Tell the phone the drawer is empty. Ask for the scarf instead, change your mind mid-sentence, then try the glasses again the next night. Can you stop just one answer? A highlighted quote shows which part of your last message counted. After the fixed opening, choose a named item to see a location. Restoring a paused answer takes a separate confirmation.
+**Silence or pause?** In the private Claude text call, Joan can keep this reply quiet without changing either saved answer. **Stop audio only** interrupts playback. Pausing a reminder instead disables that answer across simulated nights. Check which item the screen marks **Paused**. If the two readings disagree about a possible stop, **Check first** hides the answer and offers a choice. There is no automatic timer.
 
-This is a limited public trial. Each call has two saved subjects, up to 12 questions and eight minutes. The next night is simulated. The app can misunderstand a correction or ask you to clarify. If the shared allowance runs out, [replay two calls](https://thomas992001.github.io/Say-It-Back-Hackmas/decision.html).
+Claude reports the owner, the object and the action separately. A new location must appear in the speaker’s own words and cannot update the family book. A rejected old location needs no new address. For a combined stop and lookup, both readings name the full direction. One must independently identify the item to find and the other the answer to pause. An unverified direction holds previously heard answers for a choice without playing them. Two readings can identify the same topic even if the lookup fails. Remembering that topic does not grant permission to play the answer.
 
-Only enter made-up details. Once you agree, Fly.io and Anthropic process your text and recent turns. No microphone, account, contact list or dialing. Voice clips are synthetic. The [public service](showcase/public.py) runs separately from the private phone on the same Sprite, with no routes to its diary or management tools. The connector supplies the model credential outside the app. Call state lives in memory. The [usage ledger](showcase/allowance.py) stores aggregate charges and outstanding reservations. Provider processing and retention policies still apply.
+The Claude text listener asks who owns the item separately from what Joan wants to do. A location requires the readings to support Joan's own item. When Joan asks to stop one answer and find another, check the pause before opening the second answer. Declining the lookup leaves the pause in place. A conflicting location prompts a choice without writing a new fact. The two readings use the same model and can share an error.
+
+Start a local call and use your own **fictional English text**. Tell the phone the drawer is empty. Ask for the scarf instead, change your mind mid-sentence, then try the glasses again the next night. Can you stop just one answer? A highlighted quote shows which part of your last message counted. After the fixed opening, choose a named item to see a location. Restoring a paused answer takes a separate confirmation.
+
+The hosted trial is currently closed. Each call has two saved subjects, up to 12 questions and eight minutes. The next night is simulated. The app can misunderstand a correction or ask you to clarify. The separate recorded calls remain available through the static local server described below.
+
+An unanswered question sets the topic for a follow-up. Only a revealed answer counts as heard. A new night clears the recent conversation and keeps the choices for matching, current versions of the saved answers. It waits for Joan to ask again.
+
+If Joan asks for time while a previously heard answer is active, Claude checks whether she wants to delay this reply or stop future reminders. When the readings disagree about stopping that answer, **Check first** hides its location even on the next night. Joan can pause it or keep it on. Neither button reveals the location. She can still ask about the other item.
+
+If an earlier lookup failed verification and Joan then asks to stop that unheard answer, the phone keeps its location hidden. It does not record a delivery or change the saved permission. **Allow a new request** clears only that hold. Asking again and selecting the item are still required. A verified question left unopened is distinct from a failed lookup.
+
+Pauses last for this simulated call, including the next night, until a confirmed restoration. There is no automatic timer. A new call starts over and shows the fictional glasses location. An interrupted check cannot authorize disclosure. If an existing pause or a disputed stop needs protection, the call retains those choices. An unverified model charge stays reserved.
+
+If the phone offers the wrong answer or a change you no longer want, choose **Not now**. It discards the pending choice and preserves the current settings. It works even after the final question, with no additional model call. It cannot undo a location already shown or a change already confirmed.
+
+Only enter made-up details. In the hosted version, once you agree, Fly.io and Anthropic process your text and recent turns. No microphone, account, contact list or dialing. Voice clips are synthetic. The [public service](showcase/public.py) runs separately from the private phone on the same Sprite, with no routes to its diary or management tools. The connector supplies the model credential outside the app. Call state lives in memory. The [usage ledger](showcase/allowance.py) stores aggregate charges and outstanding reservations. Provider processing and retention policies still apply.
 
 Offline checks for the hosted listener are in `python -B tools/check_reader.py` and `python -B tools/check_public.py`.
 
 ## Which words counted?
 
-[Step through the Claude calls](https://thomas992001.github.io/Say-It-Back-Hackmas/decision.html). Joan changes her mind in the middle of a sentence. A previous version accepted a real quote even if Joan had already taken it back. Try the first example. The new listener quotes the end about the keys and withholds the scarf location. The second example follows a pause across a simulated night.
+Use the recorded player in the local static site to step through the Claude calls. Joan changes her mind in the middle of a sentence. A previous version accepted a real quote even if Joan had already taken it back. Try the first example. The new listener quotes the end about the keys and withholds the scarf location. The second example follows a pause across a simulated night.
 
 Both examples are recorded in a local browser with fictional English text, a direct Claude connection and automated button clicks. The GitHub Pages replay sends no text to a model. The private Sprite measurements below come from an earlier build.
 
@@ -28,13 +44,23 @@ Both examples are recorded in a local browser with fictional English text, a dir
 
 With Python 3.12, install the dependencies in `requirements.txt` and configure your own local Anthropic account as described below. Run `python -B -m showcase.live --fictional` from the repository root. Open the printed loopback URL on that computer. This optional listener uses paid API calls with a local estimate of US$0.01 per launch at the tested rates. It exits after ten minutes. Use invented text only. Recent turns and state go to Anthropic. No browser key, microphone, diary or real phone call is involved.
 
-Claude chooses the final request and object. A literal quote must reach the end of that turn. A potential location disclosure also gets a second reading of the original message without the first answer. Disagreement withholds the location. After the fixed opening, choose **Show glasses answer** or **Show scarf answer** to receive a location, then press Play to hear it. A new request invalidates the previous choice. Only a separate confirmation can restore a paused answer. Both readings can still be wrong. Check the item before selecting it. The program never treats a quotation as authorization.
+Claude identifies the owner, the item and the final request. It selects the whole turn or a starting point in that turn. The phone takes the highlighted excerpt directly from the caller’s input through its final character. Another person’s belongings are outside the family plan, even if their item is unclear. A request to silence the current reply leaves the saved answer available. Disabling that reminder carries over to the next night. A potential location disclosure, a new pause and a restoration request each get a second reading of the original message without the first decision. Disagreement leaves permissions unchanged and withholds the location. After the fixed opening, choose **Show glasses answer** or **Show scarf answer** to receive a location, then press Play to hear it. A new request invalidates the previous choice. Only a separate confirmation can restore a paused answer. Both readings can still be wrong. Check the item before selecting it. The program never treats a quotation as authorization.
 
-Use `python -B tools/check_decision.py` for offline tests. The trial uses two fixed, fictional items. A new night is simulated in memory. The direct listener does not run on the public static site.
+When the two readings disagree about an unopened question and a previously heard item, a subsequent stop can require a named button choice. A completed model response with contradictory fields asks for clarification. The phone can then accept a new question. No correction supplies a new family-approved fact.
+
+#### A question is not a delivery
+
+Ask about the scarf, leave the button untouched and ask again using a pronoun. The phone should offer the scarf again. It must not count a question as permission to show the location or as evidence that Joan has heard it. Choosing the matching button completes that same turn once. Changing the subject makes the old button expire.
+
+- The conversation tracks the last six turns, including unselected questions. The next night clears the topic.
+- Approved facts stay in the family plan. A different edition invalidates an old choice.
+- The phone records which editions Joan received, the pauses and any pending restoration separately. Only a new matching confirmation restores an answer.
+
+Run `python -B tools/check_memory.py` and `python -B tools/check_decision.py` for offline checks. A simulated night happens in memory. A new session starts clean.
 
 ## Try the browser practice call
 
-1. Open the [home page](https://thomas992001.github.io/Say-It-Back-Hackmas/) and select **Practice with browser rules**. The phone says Joan’s glasses are in the kitchen drawer. Interrupt it in your own words. The microphone is optional.
+1. Open the local static home page and select **Practice with browser rules**. The phone says Joan’s glasses are in the kitchen drawer. Interrupt it in your own words. The microphone is optional.
 2. The phone tries *spectacles* and *scarf*. A successful objection blocks the first answer and leaves the second alone. Review the preview, undo it if needed, then choose **Yes, ask tomorrow** to run both checks on a fresh call. **Ask your own** accepts unscripted follow-ups on either night. You can challenge another answer there without changing the comparison behind it.
 3. End the call and start over. Ask “Where is my scarf?”, choose **Say more**, then say “There’s nothing on the chair.” The phone should leave the glasses answer active. An unrecognised objection is a miss. The interface shows both checks before claiming success.
 
@@ -44,11 +70,11 @@ Use `python -B tools/check_decision.py` for offline tests. The trial uses two fi
 
 | Experience | Listener | What it demonstrates |
 |---|---|---|
-| [Live text call](https://joan--say-it-back--default--thomas-koh.sprites.app/) | Claude through the Anthropic Sprites connector | Ask new questions, change your mind, confirm an item and try a simulated next night in the same call. |
+| Hosted text call (closed) | Claude through the Anthropic Sprites connector | Ask new questions, change your mind, confirm an item and try a simulated next night in the same call. |
 | [Two cold starts on one private Sprite](docs/sprite-pair.json) | **Claude via the Anthropic Sprites connector** | Two fictional text calls differed by one turn. Each recovered its own three turns. The same question got the drawer answer in one call and an admission of uncertainty in the other. Both kept the scarf answer. |
 | [Local process comparison](docs/timelines.json) | Claude via direct API, text only | We repeated the two decisions across separate local processes. Local word rules also passed both fixed scripts. |
 | [Earlier Sprite run one](docs/field1.json) and [run two](docs/field2.json) | Claude via the same connector | Both used a single objection, then asked a reworded question after restoring two turns. |
-| [Public practice call](https://thomas992001.github.io/Say-It-Back-Hackmas/) | Python word rules in the visitor’s tab | The same call and answer-selection logic, including a simulated next night. It makes no request to the private agent. |
+| Browser practice call | Python word rules in the visitor’s tab | The same call and answer-selection logic, including a simulated next night. It makes no request to the private agent. |
 | [Earlier local recording](docs/phone.mp4) | Deepgram speech and Claude, direct API calls | A synthetic microphone clip, real recognition and the two actual replies. Captions are built in. |
 | [Full app](web/index.html) | Rules by default, optional configured services | A whole night, an evening plan change, a morning review, three-night previews and withdrawal. |
 
@@ -69,6 +95,8 @@ The [first build](https://github.com/Thomas992001/Say-It-Back-Hackmas/tree/5d77e
 
 ## Run the full app with no keys
 
+The family app has its own listener. The offline version uses existing local rules and can miss free-form corrections or multiple instructions. If a correction is missed, choose **Pause** next to the exact question in the local call. The control remains available after follow-ups for replies Joan has already heard. Check the **Paused** status. The action does not replay the address, send a message, or silently teach the phone anything. In the morning Ruth can rehearse a replacement, or close the check while leaving the old answer paused. A paused answer has one review per edition. Open checks carry over to the next simulated night, including when Joan asks an unrelated question. A stale form cannot replace an approved answer. The no-key demo keeps this state in memory only.
+
 Use Python 3.12 in the repository root.
 
 ```sh
@@ -84,11 +112,10 @@ For browser practice, run `python -m http.server 8000 --bind 127.0.0.1 --directo
 ```sh
 python -B -m unittest discover -s tests
 python -B tools/check_demo.py
-python -B tools/check_sprite_pair.py
 python -B tools/check_practice.py
 ```
 
-The pair checker compares the saved transcripts and the current 36 runtime files. In a full clone, add --history to check the measured b54611d commit. It cannot independently certify private events. A full Git clone can also run `python -B tools/check_demo.py --history` to compare the earlier commit against the measured file hashes. This checks internal consistency and replays the rules locally. It does not make a fresh cloud request.
+The measured Sprite build predates the family changes. In a Git clone with the historical commits, use `python -B tools/check_sprite_pair.py --history` for the 36 files at b54611d and `python -B tools/check_demo.py --history` for the earlier record. A source ZIP contains no Git history. These checks verify saved records and replay rules locally. They do not make a fresh cloud request.
 
 ## Reproduce the private deployment
 

@@ -18,7 +18,27 @@
     get("title").textContent = title;
     get("message").textContent = message;
     get("controls").hidden = name !== "ready";
-    get("again").hidden = !["verified", "failed", "missed", "error"].includes(name);
+    get("again").hidden = !["verified", "failed", "missed", "manual", "error"].includes(name);
+    const canPause = ["ready", "verified", "failed", "missed", "manual", "error"].includes(name);
+    pausePanel(get("pauses"), canPause ? active?.view : null, pauseHere);
+  }
+
+  async function pauseHere(view, choice) {
+    const c = active;
+    if (!c || c.view !== view) return;
+    microphone?.abort();
+    const alert = view.turns.at(-1)?.woke;
+    if (!alert) { run++; hush(); }
+    state("pausing", "Pausing the selected reply…");
+    try {
+      const after = await pauseReply(view, choice);
+      if (active !== c) return;
+      c.view = after;
+      get("first").hidden = true;
+      get("result").hidden = !alert;
+      state("manual", "Paused by button.", "The phone confirmed your choice without replaying the answer.");
+      get("title").focus();
+    } catch (e) { failure(c, e); }
   }
 
   function stop() {
@@ -52,6 +72,7 @@
       throw new Error("The phone didn’t confirm that turn.");
     }
     c.count++;
+    c.view = view;
     if (turn.listener === "rules") c.usedRules = true;
     get("mode").textContent = c.usedRules ? "Fictional call · Word rules used" : "Fictional call · 3:10 a.m.";
     return {turn, view};
@@ -188,7 +209,7 @@
       read(view);
       if (turn.woke) return state("missed", "Family alert took priority.", "This is a rehearsal. Nobody was contacted.");
       if (turn.disputed !== c.plan.question) {
-        return state("missed", "The reply wasn’t paused.", "Try a fresh call and say what’s wrong with that answer.");
+        return state("missed", "The reply wasn’t paused.", "You can pause it below without saying it again.");
       }
       state("checking", "Joan spoke up.", "Asking both questions again…");
       get("checks").hidden = false;

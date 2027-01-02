@@ -18,6 +18,12 @@
 .proof .other,#live-answer .other {margin:.6rem .4rem 0 0;color:var(--ink);background:var(--page)}
 #live-answer {overflow-wrap:anywhere}
 .notice {background:var(--day);padding:.8rem;border-radius:.6rem}
+.answer-pauses {display:grid;gap:.5rem;max-width:40rem;margin-top:1rem;padding:.8rem;
+  overflow-wrap:anywhere;border:1px solid var(--soft);border-radius:.9rem;background:var(--paper);color:var(--ink)}
+.answer-pauses .other {padding:.55rem .8rem;white-space:normal;overflow-wrap:anywhere}
+.answer-pauses [role="status"] {font-weight:700;color:var(--green);white-space:pre-line}
+.answer-pauses [role="alert"] {font-weight:700;color:var(--no)}
+.answer-pauses p:empty {display:none}
 #fast {white-space:normal}
 @container (max-width: 45rem) {
   .three-nights {grid-template-columns:minmax(0,1fr)}

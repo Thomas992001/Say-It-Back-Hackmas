@@ -52,11 +52,16 @@ mark,.sample { background:var(--gold); color:var(--ink); border-radius:.15em; bo
 #states strong { display:inline-block; color:var(--teal); margin-left:4px }
 #states .paused { color:#924121 }
 #steps,#ask { margin-top:18px }
+#resolve { border-block:1px solid var(--line); padding:12px 0; margin-bottom:16px }
+#resolve>div { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:9px }
+#resolve button { padding-inline:10px }
 #ask .row { flex-wrap:nowrap; gap:9px }
 #words { min-width:0; flex:1; padding:13px 10px; border-radius:12px; border:1px solid #99857d; font-size:17px; color:var(--ink); background:white }
 #send { padding:14px 17px }
 #night { margin-top:9px }
-#confirm,#reveal { margin-bottom:16px }
+#choices { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; align-items:center }
+#decline { color:var(--teal); padding-inline:8px }
+#choices .primary,#choices #confirm { padding-inline:12px; flex:1 1 auto }
 #status:not(:empty) { margin-bottom:14px; font-weight:600; color:#863929 }
 #phone[data-stage=waiting] #status { min-height:160px; display:grid; place-items:center; color:var(--teal) }
 #phone[data-stage=waiting] #leave { display:block; margin:0 auto }

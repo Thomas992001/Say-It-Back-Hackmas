@@ -8,7 +8,7 @@ import re
 import threading
 import time
 from .reader import Reader
-from .door import Call
+from .public import Busy, Closed, Desk, Limit
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 ASSETS = {"decision.html", "decision.js", "decision.css", "moon.svg", "voice/lines.json",
@@ -17,7 +17,7 @@ ASSETS = {"decision.html", "decision.js", "decision.css", "moon.svg", "voice/lin
 
 def make_server(read, port=0):
     lock = threading.Lock()
-    call = None
+    desk = Desk(read, float("inf"))
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -59,7 +59,6 @@ def make_server(read, port=0):
             self.send(200, raw, mime)
 
         def do_POST(self):
-            nonlocal call
             if (self.path != "/turn" or self.headers.get("Host") != host or
                     self.headers.get("Origin") != "http://" + host or
                     self.headers.get_content_type() != "application/json"):
@@ -76,23 +75,22 @@ def make_server(read, port=0):
             if not lock.acquire(blocking=False):
                 return self.send(409)
             try:
-                if body == {"op": "start"}:
-                    call = Call()
-                    row = call.s.opening
-                elif not call or call.token != body.get("token"):
-                    return self.send(409)
-                elif body.get("op") == "end":
-                    call = None
+                row = desk.run(body)
+                if row is None:
                     return self.send(204)
-                else:
-                    row, _, _ = call.dispatch(body, read)
-                result = dict(row, token=call.token)
+            except Busy as busy:
+                return self.send(429, json.dumps(busy.args[0]).encode(), "application/json")
+            except Closed:
+                return self.send(410)
+            except Limit:
+                return self.send(429)
+            except ValueError:
+                return self.send(400)
             except Exception:
-                call = None
                 return self.send(503)
             finally:
                 lock.release()
-            self.send(200, json.dumps(result).encode(), "application/json")
+            self.send(200, json.dumps(row).encode(), "application/json")
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     host = "127.0.0.1:" + str(server.server_port)
@@ -104,7 +102,9 @@ def serve(reader, duration=600, port=0):
         print(f"http://127.0.0.1:{server.server_port}/decision.html#live", flush=True)
         server.timeout = 1
         until = time.monotonic() + duration
-        while time.monotonic() < until and not reader.halted:
+        # A halted reader rejects further paid work. Let existing calls use
+        # the remaining buttons, including End & clear, until timeout.
+        while time.monotonic() < until:
             server.handle_request()
 
 

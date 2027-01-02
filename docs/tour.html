@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#22162f">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Say It Back · The 90-second tour</title>
+<link rel="icon" href="moon.svg">
+<link rel="stylesheet" href="tour.css">
+<script src="tour.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><img src="moon.svg" alt="" width="34" height="34">Say It Back</a>
+  <span class="mode">Offline tour</span>
+  <button class="link" id="reset" type="button">Start over</button>
+</header>
+<main id="tour">
+  <div class="scene">
+    <div>
+      <p class="time"><span id="step"></span> <span id="clock"></span></p>
+      <h1 tabindex="-1" aria-describedby="clock"></h1>
+    </div>
+    <img class="art" id="night" src="night.svg" width="650" height="620" alt="">
+    <svg id="desk" class="art" viewBox="0 0 410 334" fill="none" aria-hidden="true" hidden>
+      <defs>
+        <linearGradient id="sunrise" x2="0" y2="1"><stop stop-color="#cb707b"/><stop offset=".6" stop-color="#ffb380"/><stop offset="1" stop-color="#ffda9f"/></linearGradient>
+        <clipPath id="arch"><path d="M73 249V143a132 132 0 0 1 264 0v106Z"/></clipPath>
+      </defs>
+      <path d="M63 249V143a142 142 0 0 1 284 0v106" stroke="#814d65" stroke-width="2"/>
+      <g clip-path="url(#arch)">
+        <path d="M70 0h270v250H70z" fill="url(#sunrise)"/>
+        <circle cx="248" cy="125" r="73" fill="#ffdaa0" opacity=".45"/>
+        <circle cx="248" cy="125" r="54" fill="#fff0bc"/>
+        <path d="M70 150q66-60 143 13t130-28v130H70" fill="#b36a77"/>
+        <path d="M70 202q110-65 208-37l60-33v125H70" fill="#825474"/>
+        <path d="M58 226h32v-35l25-23 30 19v31h74v-30l46-31 38 28v24h42v48H58" fill="#503359"/>
+        <path d="M160 77q10-5 15 7 8-13 19-10m-79 28q5-5 11 1 4-10 12-8" stroke="#713c53" stroke-width="3" stroke-linecap="round"/>
+        <path d="M67 144h281M205 0v254" stroke="#382440" stroke-width="7"/>
+      </g>
+      <ellipse cx="205" cy="302" rx="188" ry="13" fill="#170d20"/>
+      <path d="M6 254h398l-22 36H28Z" fill="#723149"/>
+      <path d="M6 254h398" stroke="#f69e6c" stroke-width="9" stroke-linecap="round"/>
+      <g transform="translate(42 166)">
+        <path d="M47-9c-22-24 15-31-5-53M67-14c-12-17 13-27 3-38" stroke="#ffe5c1" stroke-width="4" stroke-linecap="round"/>
+        <path d="M27 16H16c-25 0-11 42 11 42" stroke="#ef9571" stroke-width="11"/>
+        <path d="M20 5h78v48q0 31-31 31H51q-31 0-31-31Z" fill="#e4795c"/>
+        <path d="M88 9v46q0 24-24 24" stroke="#c05855" stroke-width="8"/>
+        <ellipse cx="59" cy="5" rx="39" ry="8" fill="#572839" stroke="#ffbd80" stroke-width="5"/>
+        <path d="m55 29 4 12 11 4-11 3-4 12-3-12-11-3 11-4Z" fill="#ffe5aa"/>
+      </g>
+      <g id="paper">
+        <path d="m149 233 49-63 156 9-23 77Z" fill="#6a3050"/>
+        <path d="m140 231 46-66 160 8-19 75Z" fill="#ffcf89"/>
+        <path d="m146 225 42-64 155 8-21 71Z" fill="#fff1cd"/>
+        <path d="m198 177 112 5m-124 8 117 6m-123 7 52 4" stroke="#d98c76" stroke-width="4" stroke-linecap="round"/>
+        <path d="m272 219 88-77" stroke="#84405a" stroke-width="9" stroke-linecap="round"/>
+        <path d="m273 213-13 15 18-8" fill="#e99b73"/>
+        <g id="found" transform="translate(178 208) rotate(5)" stroke="#382440" stroke-width="5" stroke-linecap="round">
+          <path d="M0 1 35-23h10m52 24 29-22h10M35 0q13-7 25 0"/>
+          <g fill="#fffdf8" fill-opacity=".68">
+            <ellipse cx="17" cy="5" rx="19" ry="16"/><ellipse cx="79" cy="5" rx="19" ry="16"/>
+          </g>
+        </g>
+      </g>
+      <g id="calendar">
+        <path d="M169 245V113h152l27 132Z" fill="#622d49"/>
+        <rect x="163" y="106" width="155" height="140" rx="9" fill="#fff2d3"/>
+        <path d="M163 143v-28q0-9 9-9h137q9 0 9 9v28" fill="#ca5956"/>
+        <path d="M191 98v21m99-21v21" stroke="#602e48" stroke-width="9" stroke-linecap="round"/>
+        <path d="M188 168h105m-105 26h105m-105 25h105" stroke="#dba48b" stroke-width="12" stroke-dasharray="14 16"/>
+        <circle cx="254" cy="194" r="17" stroke="#146459" stroke-width="6"/>
+      </g>
+      <path d="m366 84 3 13 12 3-12 4-3 13-4-13-11-4 11-3ZM43 117l2 9 10 3-10 3-2 9-3-9-9-3 9-3Z" fill="#ffda9e"/>
+    </svg>
+  </div>
+  <div id="panel">
+    <ol class="progress" aria-label="Tour progress">
+      <li>Joan</li><li>Check</li><li>Ruth</li><li>Night two</li><li>Visit</li><li>Recap</li>
+    </ol>
+    <div id="content"></div>
+    <noscript>Enable JavaScript for the tour or <a href="index.html#test">read the two recorded outcomes</a>.</noscript>
+  </div>
+</main>
+<footer>
+  <p>90-second fictional offline tour · Scripted choices and synthetic clips.<br>No live AI, phone call or cloud test. Reload to clear your choices.</p>
+  <button type="button" class="link" data-proof aria-haspopup="dialog">Earlier Sprite test ↗</button>
+</footer>
+<dialog id="proof" aria-labelledby="proof-heading">
+  <div class="bar"><p class="label">Archive · 1 Jan 2027</p><button id="close" type="button" class="link">Close</button></div>
+  <h2 id="proof-heading">After a cold restart</h2>
+  <p>Two fictional text calls on one private Fly Sprite. We stopped it before the fourth turn of each call. Both recovered three turns from the diary.</p>
+  <dl>
+    <dt>Kept · 5.50 s</dt>
+    <dd>“Your glasses are in the kitchen drawer.”</dd>
+    <dt>Paused · 7.22 s</dt>
+    <dd>“I don’t know that one. I’ll ask Ruth.”</dd>
+    <dt>Both · Next question</dt>
+    <dd>“Your scarf is on the blue chair.”</dd>
+  </dl>
+  <p>Times include the network and model. Local rules and Claude gave matching replies on all ten scripted turns.</p>
+  <p>These project records cover earlier build <strong>b54611d</strong> only. They do not test this tour, the current build, Ruth’s review or the appointment.</p>
+  <a class="link" href="sprite-pair.json" target="_blank" rel="noopener noreferrer">Open original records (JSON) ↗</a>
+</dialog>
+</body>
+</html>

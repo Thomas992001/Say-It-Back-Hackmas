@@ -63,7 +63,6 @@ def offer(line: str, call=None, item=None) -> str:
 
 
 def retire(call):
-    diary.sync(call, publish=True)
     with lock:
         for name, (series, edition) in list(private_sounds.items()):
             if series == call.series and edition in call.stopped:
@@ -86,18 +85,30 @@ def status() -> dict:
 
 def view(call_id: str, call: Call, say: list[str]) -> dict:
     by = call.turns[-1].get("by") if call.turns else None
-    item = next((a for a in call.active() if a["asked"][0] == by["asked"]), None) if by else None
+    item = next((a for a in call.active() if rehearsal.key(a) == by["edition"]), None) if by else None
     live = voice.ready()
     recorded = bool(say) and not live and all(voice.sample(line) for line in say)
     sounds = [f"/api/voice/{offer(line, call, item)}" for line in say] if live or recorded else []
     if call.turns and recorded:
         call.turns[-1]["recorded"] = True
     return {"id": call_id, "kind": call.kind, "say": say, "sounds": sounds, "over": call.over, "outcome": call.outcome,
-            "turns": call.turns, "family": call.family, "visit": call.visit, "recorded": recorded,
+            "turns": call.turns, **review_notes(call), "visit": call.visit, "recorded": recorded,
             "day": DAYS[call.now.weekday()], "morning": call.morning_note() if call.kind == "night" else "", "people": call.next_plan["people"],
             "week": book.week(call.next_plan),
             "answers": [{"asked": a["asked"], "say": " ".join(a["say"]), "by": a["by"], "until": a.get("until", ""),
-                         "expired": not rehearsal.valid(a, call.now.date())} for a in call.next_plan["answers"]]}
+                         "edition": rehearsal.key(a), "expired": not rehearsal.valid(a, call.now.date())} for a in call.next_plan["answers"]]}
+
+
+def review_notes(call: Call) -> dict:
+    reviews = rehearsal.reviews(call)
+    family = [m for m in call.family if "review" not in m and
+              ("unanswered" not in m or "review" not in call.turns[m["unanswered"]])]
+    for row in reviews:
+        if "review" in row:
+            reason = (f'Paused by button on {row["day"]}.' if row.get("manual")
+                      else f'On {row["day"]} Joan said “{row["objection"]}”')
+            family.append({"when": "soon", "text": f'Please check “{row["question"]}” before reusing it. {reason}'})
+    return {"family": family, "reviews": reviews, "pausable": rehearsal.pause_choices(call)}
 
 
 TRIAL = {"question": "Where are my glasses?", "variant": "Where are my spectacles?",
@@ -111,12 +122,18 @@ def challenge(body: dict) -> dict:
 
 
 def start(body: dict, *, practice=False) -> dict:
-    before, nights = str(body.get("after") or ""), body.get("nights")
-    last = find(before)[0] if before else None
+    before = str(body.get("after") or "")
+    call_id = secrets.token_urlsafe(12)
+    last, family = find(before) if before else (None, family_lock(call_id))
+    with family:
+        return _start(body, practice, call_id, last, family)
+
+
+def _start(body, practice, call_id, last, family):
+    nights = body.get("nights")
     if last:
-        with find(before)[1]:
-            diary.sync(last)
-            plan = copy.deepcopy(last.next_plan)
+        diary.sync(last)
+        plan = copy.deepcopy(last.next_plan)
     else:
         plan = new_plan()
     trouble = ""
@@ -128,15 +145,16 @@ def start(body: dict, *, practice=False) -> dict:
     if shelf.on() and not plan.get("practice"):
         plan, trouble = shelf.pull(plan)
     call = Call(plan, str(body.get("kind", "")), copy.deepcopy(plan), nights if type(nights) is int and 0 <= nights < NIGHTS else 0)
-    call_id = secrets.token_urlsafe(12)
     call.series = last.series if last else call_id
-    diary.sync(call)
+    if last:
+        call.pending = copy.deepcopy(last.pending)
+        call.stop(last.stopped)
     with lock:
         while len(calls) >= MAX_CALLS:
             oldest = next(iter(calls))
             calls.pop(oldest)
             turns.pop(oldest, None)
-        calls[call_id], turns[call_id] = call, family_lock(call.series)
+        calls[call_id], turns[call_id] = call, family
     diary.write(call_id, call)
     checking = f"/api/voice/{offer(CHECKING)}" if voice.ready() else ""
     return view(call_id, call, [] if practice else call.opening()) | {
@@ -223,13 +241,33 @@ def say(body: dict) -> dict:
         return take_turn(call_id, call, text)
 
 
+def pause(body: dict) -> dict:
+    """Joan's local objection. No invented words, new turn, audio or shared-book edit."""
+    call_id = str(body.get("id", ""))
+    call, lock_turn = find(call_id)
+    with lock_turn:
+        diary.sync(call)
+        choice = {k: body.get(k) for k in ("turn", "edition", "asked")}
+        if type(choice["turn"]) is not int or choice not in rehearsal.pause_choices(call):
+            raise ValueError("That reply is no longer available to pause here. No new pause was made.")
+        edition = choice["edition"]
+        item = next(a for a in call.next_plan["answers"] if rehearsal.key(a) == edition)
+        # Also retire the legacy identifier if an imported copy loses its edition.
+        call.stop({edition, rehearsal.key(item | {"edition": ""})})
+        call.pending[edition] = {"asked": item["asked"], "manual": True,
+                                 "day": DAYS[call.now.weekday()], "until": item.get("until", "")}
+        diary.write(call_id, call)
+        retire(call)
+        return {"id": call_id, "paused": choice, **review_notes(call)}
+
+
 def change(body: dict, work, keeper: bool = False) -> dict:
     """New words apply on the next call. Retirements apply immediately."""
     call_id = str(body.get("id", ""))
     call, turn = find(call_id)
     with turn:
         diary.sync(call)
-        before = copy.deepcopy((call.next_plan, call.turns, call.stopped))
+        before = copy.deepcopy((call.next_plan, call.turns, call.stopped, call.pending))
         try:
             done = work(call, people.check(call.next_plan, body, str(body.get("pass", "")), keeper))     # asked now, not when the page was opened
             if shelf.on() and not call.plan.get("practice") and call.next_plan != before[0]:
@@ -237,7 +275,7 @@ def change(body: dict, work, keeper: bool = False) -> dict:
         except people.NotAllowed:
             raise
         except Exception:
-            call.next_plan, call.turns, call.stopped = before
+            call.next_plan, call.turns, call.stopped, call.pending = before
             raise
         diary.write(call_id, call)
         retire(call)
@@ -254,9 +292,6 @@ def preview(body: dict) -> dict:
 
 def teach(body: dict) -> dict:
     def work(call: Call, who: str) -> dict:
-        n = body.get("turn")
-        if type(n) is not int or not 0 <= n < len(call.turns):
-            raise ValueError("That question isn't there any more.")
         previewed = rehearsal.rehearsal(call, body, who)
         lines, care = previewed["lines"], previewed["care"]
         if previewed["until"] and body.get("approved") != [lines, previewed["until"]]:
@@ -264,17 +299,37 @@ def teach(body: dict) -> dict:
         if care and body.get("anyway") is not True:
             return {"care": care}
         question = previewed["question"]
+        review = previewed.get("review")
+        linked = [t for t in call.turns if
+                  (review and t.get("review") == review) or
+                  (body.get("edit") and t.get("taught_id") == body["edit"]) or
+                  (t["unknown"] and "review" not in t and t["said"] == question)]
         old = [rehearsal.key(a) for a in call.next_plan["answers"] if question in a["asked"]]
         call.stop(old)
         book.teach(call.next_plan, question, lines, who)
         item = call.next_plan["answers"][-1]
         if previewed["until"]:
             item["until"] = previewed["until"]
-        item["edition"] = call.turns[n]["taught_id"] = secrets.token_hex(12)
-        call.turns[n]["taught"] = " ".join(lines)
+        item["edition"] = secrets.token_hex(12)
+        for t in linked:
+            t.update(taught=" ".join(lines), taught_id=item["edition"])
+        if review:
+            del call.pending[review]
         if prewarm() and voice.ready():              # made into sound now, not while Joan waits
             threading.Thread(target=voice.prepare, args=(lines,), daemon=True).start()
-        return {"care": "", "listen": [f"/api/voice/{offer(line, call, item)}" for line in lines] if voice.ready() else []}
+        return {"care": "", "saved": item["edition"],
+                "listen": [f"/api/voice/{offer(line, call, item)}" for line in lines] if voice.ready() else []}
+    return change(body, work)
+
+
+def close_check(body: dict) -> dict:
+    def work(call: Call, who: str) -> None:
+        row = rehearsal.target(call, body)
+        if "review" not in row or row["review"] != body.get("review"):
+            raise ValueError("Choose a paused answer to check.")
+        item = call.pending[row["review"]]
+        # Retain only the question identity. Do not re-open the case on the next repeat.
+        call.pending[row["review"]] = {"asked": item["asked"], "until": item["until"], "closed": True}
     return change(body, work)
 
 
@@ -284,6 +339,8 @@ def forget(body: dict) -> dict:
         if len(kept) == len(call.next_plan["answers"]):
             raise ValueError("That answer isn't there any more.")
         item = next(a for a in call.next_plan["answers"] if a["asked"][0] == body.get("asked"))
+        if "edition" in body and body["edition"] != rehearsal.key(item):
+            raise ValueError("That reply has changed. Nothing was withdrawn.")
         call.stop(rehearsal.related(call.active() + call.next_plan["answers"], item))
         for turn in call.turns:
             if turn["said"] == body.get("asked"):
@@ -306,6 +363,7 @@ def hear(call_id: str, sound: bytes, kind: str) -> dict:
     if not voice.ready():
         raise ValueError("Deepgram isn't connected. Pick or type an answer instead.")
     with turn:
+        diary.sync(call)
         if call.over:
             raise RuntimeError("This call has ended. Start again.")
         try:
@@ -411,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= MAX_SOUND or kind.split(";")[0].strip() not in SOUND_TYPES:
                 return self.reply_json(HTTPStatus.BAD_REQUEST, {"error": "I can't use that recording."})
             return self.run(lambda: hear(self.path.rsplit("/", 1)[1], sent, kind))
-        action = {"/api/challenge": challenge, "/api/start": start, "/api/say": say, "/api/teach": teach, "/api/preview": preview, "/api/forget": forget, "/api/week": week, "/api/allow": allow}.get(self.path)
+        action = {"/api/challenge": challenge, "/api/start": start, "/api/say": say, "/api/pause": pause, "/api/teach": teach, "/api/preview": preview, "/api/close-check": close_check, "/api/forget": forget, "/api/week": week, "/api/allow": allow}.get(self.path)
         if action is None:
             return self.reply_json(HTTPStatus.NOT_FOUND, {"error": "Not found."})
         if size > MAX_BODY or "application/json" not in (self.headers.get("Content-Type") or ""):

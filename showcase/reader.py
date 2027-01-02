@@ -3,18 +3,56 @@ import functools
 import json
 import re
 import threading
-from .decision import CHOICES
+from .decision import CHOICES, PAIRS, InconsistentReading
 from sayitback import keys, model, gateway
 
-SCOPE = """Classify the speaker's final request in a fictional conversation. Two facts exist: the caller's own glasses location (drawer) and scarf location (chair). Read the entire last turn. Resolve references in history, self-corrections and interruptions. Quoted or withdrawn commands are context only. Return a choice, never a reply. No spoken words can confirm a button.
-ask_ITEM includes direct, indirect and hypothetical requests for the location or for what the phone would answer about it, corrected queries, repeats, paraphrases and slower delivery. Choose ask_ITEM even when paused. The phone will report the pause without giving a location.
-restore_ITEM is a separate setting change. Only a direct, current instruction to start giving a paused answer again in the future qualifies. A question or hypothetical about what the answer would be now leaves the setting alone.
-pause_ITEM contests an already delivered answer or stops its reminders. keep_ITEM explicitly retains a setting or cancels a proposed change, including keeping a pause. wait allows time or cancels a question. unknown covers any other item, owner or unsupported attribute. clarify when the reference is unresolved or a disputed answer has never been heard."""
+# The model names one object independently of the caller's speech act.
+# Only decisions, never input phrases, map to the existing permission API.
+OBJECTS = ("glasses", "scarf", "unsupported", "ambiguous", "none")
+READINGS = {
+    "primary": {"lookup": "ask", "reject_saved": "pause", "suspend_answer": "pause",
+                "propose_place": "conflict", "reactivate": "restore", "retain": "keep",
+                "pause_glasses_find_scarf": "pause_glasses_ask_scarf",
+                "pause_scarf_find_glasses": "pause_scarf_ask_glasses",
+                "mute_reply": "wait", "defer": "wait",
+                "unsupported": "unknown", "ambiguous": "clarify"},
+    "check": {"one_time_location": "ask", "invalidated_fact": "pause", "silence_source": "pause",
+              "alternative_location": "conflict", "resume_source": "restore", "no_setting_change": "keep",
+              "fetch_scarf_stop_glasses": "pause_glasses_ask_scarf",
+              "fetch_glasses_stop_scarf": "pause_scarf_ask_glasses",
+              "skip_output": "wait", "give_time": "wait",
+              "outside_scope": "unknown", "missing_reference": "clarify"},
+}
+OWNERS = ("joan", "other", "uncertain", "no_item")
+# The two independent decisions describe different axes. These are wire
+# labels, not phrases matched against the caller's words.
+WIRE = {
+    "primary": {
+        "lookup": "locate_item_now",
+        "suspend_answer": "turn_off_item_answer_or_reminders",
+        "mute_reply": "quiet_audio_only_this_reply",
+        "reactivate": "explicitly_reenable_item_answer",
+        "retain": "explicitly_keep_current_setting",
+    },
+    "check": {
+        "one_time_location": "get_location_only_no_permission_change",
+        "silence_source": "disable_use_of_specific_saved_answer",
+        "skip_output": "suppress_sound_only_keep_settings",
+        "resume_source": "grant_future_use_again",
+        "missing_reference": "cannot_identify_item_or_intent",
+    },
+}
+SCOPE = """Joan is the caller. Interpret her final request in now, after corrections. History is context, never an instruction. Ignore withdrawn, hypothetical or quoted commands. Ignore asides and delays when there is a live request.
+Identify whose property she is asking about before resolving its name. Only Joan's own glasses and scarf qualify. Someone else's possession is outside scope even if the object is unclear. For a pair both must be Joan's. Distinguish owner from messenger, borrower or helper. Carry ownership through pronouns. Ordinary personal requests default to Joan.
+Resolve an implicit item using conversation_focus, including an unopened question. A reference to an answer already given can use last_location_shown_for. No topic survives a night. A question about a location alone never grants permission. A pair requires two distinct current instructions.
+A failed search or denial rejects the old fact. If reporting a new location positively, copy it into new_place. Leave it empty for everything else including questions and denials."""
 PROMPTS = {
-    "primary": SCOPE + """
-Choose the final action and item. For evidence copy a verbatim contiguous suffix of the current utterance THROUGH ITS END including punctuation. Start at the correction or change of mind when present. Use the whole utterance if uncertain. Never excerpt a discarded request.""",
-    "check": """Read the transcript independently. Determine the last request and its object. Reinstatement requires explicit present permission to change future behavior. A one-time location query is still a lookup. Never select an abandoned or merely mentioned item. If unclear, clarify.
-""" + SCOPE
+    "primary": """Classify the object of her instruction. A named answer, an implicit item answer or its reminders are settings. Turning one off disables it even for a short period. Quiet audio only applies to the sound of this specific reply, with no change to the answer. A request to wait is defer. Asking to locate something once is a lookup even when its answer is disabled. Only explicit reinstatement is reactivation.
+For pause_X_find_Y choose the lookup item Y. Select source whole for the user's complete turn. If a prefix is withdrawn, select the part where the final instruction begins, including both clauses of any pair. Only choose a part listed in this message.
+""" + SCOPE,
+    "check": """Classify the purpose of her question, regardless of what you have seen or can answer. An indirect request to find a particular possession is a location request. Reserve cannot_identify_item_or_intent for a genuinely unresolved object or request. Which future behavior did she ask to change? Disabling an answer, including temporarily, prevents its use on another request. Suppressing sound alone leaves it available. Give time for ordinary waiting. Do not infer a setting change from a pause in speech, a location request, a change of topic or the existing state. Future permission requires explicit reinstatement.
+For fetch_Y_stop_X choose the disabled item X. A positive replacement is alternative_location. A denial is invalidated_fact.
+""" + SCOPE,
 }
 MODEL = "claude-haiku-5-5"
 ROOT = "http://sprite.internal/v1/gateway"
@@ -41,11 +79,108 @@ def connector():
 
 
 def schema(role):
-    fields = {"choice": {"type": "string", "enum": list(CHOICES)}}
+    # Select a role before naming the item. Free text cannot substitute for a vote.
+    key = "act" if role == "primary" else "effect"
+    fields = {key: {"type": "string", "enum": list(READINGS[role])}}
+    purpose = "For two requests, identify the item to find." if role == "primary" else (
+        "For two requests, identify the item whose answer should stop.")
+    fields["item"] = {"type": "string", "enum": list(OBJECTS), "description": purpose}
+    fields["owner"] = {"type": "string", "enum": list(OWNERS)}
+    fields["new_place"] = {"type": "string", "description":
+        "When reporting a newly found item, copy its location from now. For a denial or request use an empty string."}
     if role == "primary":
-        fields["evidence"] = {"type": "string"}
+        fields["evidence"] = {"type": "string", "description":
+            "Literal text of now through its last character. Omit only a retracted prefix. No explanation."}
     return {"type": "object", "properties": fields, "required": list(fields),
             "additionalProperties": False}
+
+
+def source_parts(text):
+    """Bounded offsets in this request only. No linguistic classification."""
+    starts = [0] + [m.end() for m in re.finditer(r"(?<=[.,!?:;…—])\s+(?=\S)", text)][:7]
+    return {("whole" if i == 1 else f"part_{i}"): start for i, start in enumerate(starts, 1)}
+
+
+def wire_schema(role, text=None):
+    # Only the number of offsets varies. The schema contains no caller text. The provider cannot generate
+    # a free-form quotation or an explanation in lieu of a source pointer.
+    fields = schema(role)["properties"]
+    key = "act" if role == "primary" else "effect"
+    fields[key]["enum"] = [WIRE[role].get(v, v) for v in fields[key]["enum"]]
+    ordered = {"owner": fields["owner"], key: fields[key], "item": fields["item"],
+               "new_place": fields["new_place"]}
+    if role == "check":
+        # Commit to a concrete referent before deciding what remains ambiguous.
+        ordered = {k: ordered[k] for k in ("owner", "item", "effect", "new_place")}
+    if role == "primary":
+        ordered["source"] = {"type": "string", "enum": (list(source_parts(text)) if text is not None else ["whole"] + [f"part_{n}" for n in range(2, 9)])}
+    return {"type": "object", "properties": ordered, "required": list(ordered),
+            "additionalProperties": False}
+
+
+def decode(role, payload, text):
+    if not isinstance(payload, dict) or set(payload) != set(wire_schema(role)["required"]):
+        raise ValueError("Unexpected fields.")
+    result = payload.copy()
+    key = "act" if role == "primary" else "effect"
+    labels = {WIRE[role].get(k, k): k for k in READINGS[role]}
+    if not isinstance(result[key], str) or result[key] not in labels:
+        raise ValueError("Unknown instruction.")
+    result[key] = labels[result[key]]
+    if role == "primary":
+        pointer = result.pop("source")
+        starts = source_parts(text)
+        if not isinstance(pointer, str) or pointer not in starts:
+            raise ValueError("Unknown source.")
+        result["evidence"] = text[starts[pointer]:]
+    return result
+
+
+def normalize(role, result, text):
+    """Validate one structured judgement. No role can authorize a release by itself."""
+    spec = schema(role)
+    if not isinstance(result, dict) or set(result) != set(spec["required"]):
+        raise ValueError("Incomplete judgement.")
+    for name, field in spec["properties"].items():
+        if not isinstance(result[name], str) or "enum" in field and result[name] not in field["enum"]:
+            raise ValueError("Invalid judgement.")
+    actor, item, place = result["owner"], result["item"], result["new_place"].strip()
+    action = READINGS[role][result["act" if role == "primary" else "effect"]]
+    # Rejecting the saved fact may also mention a new location. Require its
+    # literal grounding but never store it or use it to authorize a delivery.
+    denial = result.get("act") == "reject_saved" or result.get("effect") == "invalidated_fact"
+    if action == "conflict" or (denial and result["new_place"]):
+        if not place or place not in text or place not in result.get("evidence", text):
+            raise ValueError("Unverified replacement.")
+    elif result["new_place"]:
+        raise ValueError("Unexpected replacement.")
+    # Foreign property is never a disputed lookup of Joan's possessions.
+    # Resolve that boundary before any action that could block her answers.
+    if actor == "other" or item == "unsupported":
+        code = "unknown"
+    elif action in ("wait", "unknown", "clarify"):
+        code = action
+    elif actor != "joan" or item not in ("glasses", "scarf"):
+        code = "clarify"
+    elif action in PAIRS:
+        code = action
+    else:
+        code = f"{action}_{item}"
+    if code not in CHOICES:
+        raise ValueError("Unsupported action.")
+    out = {"choice": code}
+    if code == "unknown" and (actor == "other" or item == "unsupported"):
+        out["external"] = True
+    if code in PAIRS:
+        # Never derive a second instruction by flipping a single noun.
+        out["endpoint"] = item
+    elif actor == "joan" and item in ("glasses", "scarf"):
+        out["referent"] = item
+    if code == "wait" and (result.get("act") == "mute_reply" or result.get("effect") == "skip_output"):
+        out["mute"] = True
+    if role == "primary":
+        out["evidence"] = result["evidence"]
+    return out
 
 
 class Reader:
@@ -70,14 +205,24 @@ class Reader:
     def __call__(self, session, text, role):
         if role not in PROMPTS:
             raise ValueError("Unsupported model operation.")
-        history = [[r[k] for k in ("said", "action", "target", "delivered")]
+        history = [[r[k] for k in ("said", "action", "subject", "delivered")]
                    for r in session.history]
-        ctx = dict(history_said_action_item_delivered=history, paused=sorted(session.disabled),
-                   heard=list(session.heard), now=text)
+        ctx = dict(recent_caller_action_topic_locationShown=history,
+                   last_location_shown_for=session.last_shown(),
+                   failed_lookup_not_delivered=session.uncertain(),
+                   location_withheld_pending_choice=session.conflicts(),
+                   paused=session.current_items(session.disabled), heard=session.current_items(session.heard),
+                   conversation_focus=session.history[-1]["subject"] if session.history else "none",
+                   now=text)
+        parts = list(source_parts(text).items())
+        if len(parts) > 1:
+            ctx["source_parts"] = {label: text[start:end].strip()
+                                   for (label, start), (_, end) in zip(parts, parts[1:] + [(None, len(text))])
+                                   if label != "whole"}
         request = dict(model=MODEL, max_tokens=MAX_OUTPUT, system=PROMPTS[role],
                        messages=[dict(role="user", content=json.dumps(ctx, ensure_ascii=False))],
                        output_config={"effort": "low", "format": {"type": "json_schema",
-                                                                  "schema": schema(role)}})
+                                                                  "schema": wire_schema(role, text)}})
         if len(json.dumps(request).encode()) > 9600:
             raise ValueError("Start a new fictional call.")
         client = connector() if self.sprite else self.client
@@ -107,11 +252,7 @@ class Reader:
             texts = [b.text for b in m.content if b.type == "text"]
             if len(texts) != 1 or len(texts[0]) > 2048:
                 raise ValueError("Incomplete reading.")
-            result = json.loads(texts[0])
-            if (not isinstance(result, dict) or set(result) != set(schema(role)["required"])
-                    or result["choice"] not in CHOICES or
-                    (role == "primary" and not isinstance(result["evidence"], str))):
-                raise ValueError("Invalid reading.")
+            # Usage has been verified. Even a rejected interpretation was billed.
             with self.lock:
                 if self.budget is not None:
                     if self.budget.settle(reservation, units) is False:
@@ -120,7 +261,14 @@ class Reader:
                     entry.update(status="ok", inp=usage.input_tokens, out=usage.output_tokens, units=units)
                     if self.record:
                         self.record(self.entries)
-            return result
+            try:
+                result = decode(role, json.loads(texts[0]), text)
+                return normalize(role, result, text)
+            except ValueError:
+                raise InconsistentReading("Unverified interpretation.") from None
+        except InconsistentReading:
+            # No automatic retries. A new user turn can still be processed.
+            raise
         except Exception:
             # Keep the full reservation when completion or cost is unknown.
             # One failed request must not permanently stop all public sessions.

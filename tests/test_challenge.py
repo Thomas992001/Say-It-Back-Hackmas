@@ -51,6 +51,71 @@ class Challenge(unittest.TestCase):
         with patch.object(diary, "FOLDER", "fixture"):
             self.assertTrue(server.status()["diary"])
 
+    def test_a_missed_objection_leaves_a_real_button_not_a_fake_transcript(self):
+        for words in ("Please put the drawer answer on hold.", "Stop saying that and tell me where my scarf is."):
+            with self.subTest(words=words):
+                trial = server.challenge({})
+                i, q = trial["id"], trial["challenge"]
+                self.assertFalse(trial["pausable"])
+                first = server.say(dict(id=i, said=q["question"]))
+                button, = first["pausable"]
+                self.assertEqual(button["asked"], q["question"])
+                after = server.say(dict(id=i, said=words))
+                self.assertEqual(after["pausable"], [button])
+                self.assertNotIn("disputed", after["turns"][-1])
+                call = server.calls[i]
+                before = json.dumps([call.turns, call.events])
+                with patch.object(Call, "hear", side_effect=AssertionError("fabricated speech")):
+                    receipt = server.pause(dict(id=i, **button))
+                self.assertEqual(receipt["paused"], button)
+                self.assertFalse(receipt["pausable"])
+                self.assertNotIn(q["expected"], json.dumps(receipt))
+                self.assertNotIn(q["otherAnswer"], json.dumps(receipt))
+                self.assertEqual(json.dumps([call.turns, call.events]), before)
+                check, = [r for r in receipt["reviews"] if r.get("manual")]
+                self.assertEqual(check["review"], button["edition"])
+                self.assertNotIn("objection", check)
+                self.assertRaises(ValueError, server.pause, dict(id=i, **button))
+                for question in (q["variant"], q["question"]):
+                    reply = server.say(dict(id=i, said=question))
+                    self.assertFalse(reply["turns"][-1]["by"])
+                    self.assertNotIn(q["expected"], reply["say"])
+                self.assertEqual(server.say(dict(id=i, said=q["other"]))["say"], [q["otherAnswer"]])
+
+    def test_only_heard_editions_are_eligible_even_after_switching_topics(self):
+        trial = server.challenge({})
+        i, q = trial["id"], trial["challenge"]
+        def ask(text):
+            return server.say(dict(id=i, said=text))
+        glasses, = ask(q["variant"])["pausable"]
+        self.assertEqual(ask("Please keep saying that.")["pausable"], [glasses])
+        self.assertEqual(ask(q["question"])["say"], [q["expected"]])
+        scarf = dict(id=i, turn=0, asked=q["other"], edition=trial["answers"][1]["edition"])
+        self.assertRaises(ValueError, server.pause, scarf)
+        first, second = ask(q["other"])["pausable"]
+        self.assertEqual(first, glasses)
+        self.assertEqual(second["asked"], q["other"])
+        for invalid in ({"turn":False}, {"turn":-1}, {"turn":second["turn"]},
+                        {"asked":second["asked"]}, {"edition":second["edition"]}, {"edition":None}):
+            self.assertRaises(ValueError, server.pause, dict(id=i, **first) | invalid)
+        self.assertEqual(ask("What day is it?")["pausable"], [first, second])
+        self.assertEqual(server.pause(dict(id=i, **first))["pausable"], [second])
+        self.assertEqual(ask(q["other"])["say"], [q["otherAnswer"]])
+        self.assertFalse(ask(q["variant"])["turns"][-1]["by"])
+        self.assertFalse(server.pause(dict(id=i, **second))["pausable"])
+        self.assertFalse(ask(q["other"])["turns"][-1]["by"])
+
+    def test_alert_survives_a_subsequent_manual_pause(self):
+        trial = server.challenge({})
+        i, q = trial["id"], trial["challenge"]
+        server.say(dict(id=i, said=q["question"]))
+        alert = server.say(dict(id=i, said="I've just fallen."))
+        self.assertTrue(alert["turns"][-1]["woke"])
+        before = [m for m in alert["family"] if m["when"] == "now"]
+        self.assertTrue(before)
+        receipt = server.pause(dict(id=i, **alert["pausable"][0]))
+        self.assertEqual([m for m in receipt["family"] if m["when"] == "now"], before)
+
     def test_two_independent_visitors_plus_following_day(self):
         data = server.challenge({})
         prompts = data["challenge"]

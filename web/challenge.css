@@ -38,7 +38,7 @@ html:has(#challenge-call[open]) { overflow: hidden; }
   border: 0; color: var(--ink); background: transparent; min-height: 2.5rem;
   text-decoration: underline; text-underline-offset: .2em; font-weight: 600;
 }
-#challenge-close { margin-left: auto; padding: .3rem; }
+#challenge-close { margin-left: auto; padding: .3rem; flex-shrink: 0; white-space: nowrap; }
 .challenge-body { padding: 1.1rem var(--pad) .95rem; }
 #challenge-title { font-size: 2rem; }
 #challenge-first, #challenge-said, #challenge-checks, #challenge-again { margin-top: .85rem; }
