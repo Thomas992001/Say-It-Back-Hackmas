@@ -6,6 +6,7 @@ model writes, and nothing she says, is ever spoken back to her as a fact.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from . import night, rehearsal, followup, match
 from .decide import Verdict, judge, objects, settle_times
@@ -187,11 +188,23 @@ class Call:
                 heard.same, heard.question = 0, "other"
         self._said = heard.said = said.strip()
         verdict = judge(heard, self.visit, self.confirmed)
+        # A model can supply a plausible visit time that the caller never gave.
+        # Keep its other notes, but don't certify a ride-only readback that way.
+        if (self.kind == "change" and by_model is not None and verdict.label in ("right", "unclear")
+                and (verdict.label == "right" or "time" in verdict.got)
+                and judge(by_rules, self.visit, self.confirmed).pickup_only):
+            heard = replace(heard, times=by_rules.times, loose=by_rules.loose, pickups=by_rules.pickups)
+            verdict = judge(heard, self.visit, self.confirmed)
         # She only passes if neither listener objects: a word the machine half heard, or a clash the rules saw.
         clash = by_model is not None and objects(by_rules, self.visit, self.confirmed)
         if (unsure or clash) and verdict.label in ("right", "partial"):
             verdict = Verdict("unclear")
-        self.confirmed |= set(verdict.got)
+        if self.kind == "change" and verdict.wrong_about == "day":
+            self.confirmed.discard("day")
+        if self.kind == "change" and (verdict.pickup_only or verdict.wrong_about == "time"):
+            self.confirmed.discard("time")
+        if not (unsure or clash):
+            self.confirmed.update(verdict.got)
         by = None                                     # the plan's own facts come first, then her family's words
         if self.kind == "night" and not (checking or keeping or dispute) and not heard.question.startswith("order:") and heard.question not in night.FACTS and (heard.same or heard.question not in night.WEEKLY) and (
                 verdict.label in ("question", "unclear") or verdict.label == "ring" and night.for_another(self, said)):
@@ -411,9 +424,10 @@ class Call:
                     "If you want to check, press the button and ask me. Any time."]
         if verdict.label == "partial" and self.asked != "time":
             self.asked = "time"
-            return [f"{v['day']}, that's right.", "And what time is it?"]
-
-        self.misses += 1
+            if not verdict.pickup_only:
+                return [f"{v['day']}, that's right.", "And what time is it?"]
+        else:
+            self.misses += 1
         lines = self.correction(verdict) if verdict.label == "wrong" else []
         if self.misses >= MISSES_ALLOWED:
             self.over, self.outcome = True, "needs_family"
@@ -424,9 +438,14 @@ class Call:
             return (lines or [f"It's {self.when}."]) + [
                 f"That's all right, {name}. It's a lot to take in.", f"This practice phone can’t call {contact}."]
         if verdict.label == "wrong":
+            if verdict.wrong_about == "time" and "day" in self.confirmed:
+                self.asked = "time"
+                return lines + ["What time is the visit?"]
             self.asked = ""
             return lines + ["Tell me once more. What's happening, and when?"]
         if verdict.label == "partial":
+            if verdict.pickup_only:
+                return [self.lift, f"The visit is at {spoken_time(v['time'])}.", "What time is the visit?"]
             return [f"It's at {spoken_time(v['time'])}. {self.lift}", "What time is the visit?"]
         self.asked = "day"
         return ["I just want to be sure, because it has changed.", "Which day is the hospital?"]

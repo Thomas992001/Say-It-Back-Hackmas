@@ -41,6 +41,60 @@ class Change(unittest.TestCase):
         c = call("change", "friday", "ten")
         self.assertEqual(c.outcome, "said_back")
 
+    def test_pickup_is_not_an_appointment_readback(self):
+        for words in ("Friday at 9:15.", "Friday. Quarter past nine.",
+                      "Friday at 09:15.", "Friday 9.15.", "Friday at 09.15am.",
+                      "Tom is picking me up on Friday at 9:15."):
+            with self.subTest(words=words):
+                c = call("change", words)
+                self.assertEqual((c.over, c.family, c.misses), (False, [], 0))
+                self.assertEqual((c.confirmed, c.asked), ({"day"}, "time"))
+                self.assertEqual(c.turns[-1]["verdict"], "partial")
+                self.assertIn("Tom", " ".join(c.turns[-1]["reply"]))
+                self.assertIn("visit", c.turns[-1]["reply"][-1])
+                c.hear("Ten.")
+                self.assertEqual(c.outcome, "said_back")
+
+    def test_pickup_cannot_close_a_follow_up_or_reuse_a_stale_time(self):
+        for first in ("Friday.", "At ten.", "Is the visit at ten?"):
+            with self.subTest(first=first):
+                c = call("change", first, "Friday at 9:15.")
+                self.assertFalse(c.over)
+                self.assertEqual(c.confirmed, {"day"})
+                c.hear("At ten.")
+                self.assertEqual(c.outcome, "said_back")
+        c = call("change", "Friday.", "9:15.")
+        self.assertFalse(c.over)
+        c.hear("9:15.")
+        self.assertEqual(c.outcome, "needs_family")
+        self.assertEqual(c.family[-1]["when"], "now")
+
+    def test_named_times_keep_their_roles(self):
+        c = call("change", "My appointment is Friday at 9:15.")
+        self.assertEqual(c.turns[-1]["wrong_about"], "time")
+        self.assertFalse(c.over)
+        c.hear("Ten.")
+        self.assertEqual(c.outcome, "said_back")
+        c = call("change", "Friday at ten. Tom picks me up at quarter past nine.")
+        self.assertEqual(c.outcome, "said_back")
+
+    def test_only_a_statement_can_confirm_the_visit_time(self):
+        c = call("change", "Is the appointment at ten?", "Friday.")
+        self.assertEqual(c.confirmed, {"day"})
+        self.assertFalse(c.over)
+        c.hear("Ten.")
+        self.assertEqual(c.outcome, "said_back")
+
+    def test_pickup_uses_the_active_family_plan(self):
+        plan = new_plan()
+        plan["visit"].update(day="Monday", time="11:30", pickup="10:00", driver="Alex")
+        c = Call(plan, "change")
+        turn = c.hear("Monday at ten.")
+        self.assertEqual(turn["verdict"], "partial")
+        self.assertIn("Alex", " ".join(turn["reply"]))
+        c.hear("Half past eleven.")
+        self.assertEqual(c.outcome, "said_back")
+
     def test_question_is_not_a_miss(self):
         c = call("change", "who's driving me?", "where is it?", "what time is it?")
         self.assertEqual(c.misses, 0)

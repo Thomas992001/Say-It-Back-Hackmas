@@ -382,6 +382,9 @@ def clock(hour: int, minute: int = 0) -> str:
     return f"{hour}:{minute:02d}"
 
 
+CLOCK_DIGITS = re.compile(r"\b(1[0-2]|0?[1-9])[:.]([0-5]\d)(?=\b|[ap]m\b)")
+
+
 def find_times(text: str) -> list[tuple[int, str]]:
     """Every time of day in the text, with where it starts."""
     found: list[tuple[int, str]] = []
@@ -405,7 +408,7 @@ def find_times(text: str) -> list[tuple[int, str]]:
         add(m, clock(n(m.group(3)), {"fifteen": 15, "ten": 10, "five": 5, "twenty": 20, "thirty": 30}[m.group(1)]))
     for m in re.finditer(rf"\bhalf {H}\b", text):
         add(m, clock(n(m.group(1)), 30))
-    for m in re.finditer(r"\b(1[0-2]|[1-9])[:.]([0-5]\d)\b", text):
+    for m in CLOCK_DIGITS.finditer(text):
         add(m, clock(int(m.group(1)), int(m.group(2))))
     for m in re.finditer(rf"\b({NUM}) (fifteen|thirty|forty[ -]five)\b", text):
         add(m, clock(n(m.group(1)), {"fifteen": 15, "thirty": 30}.get(m.group(2), 45)))
@@ -511,7 +514,8 @@ def asked_about(text: str) -> str:
 
 def listen(said: str, now: dt.datetime, asked: str = "") -> Heard:
     """`asked` is "time" when she was just asked for a time, so a bare "ten" is one."""
-    text = tidy(said)
+    # Keep a dotted clock intact when pieces() splits sentences at periods.
+    text = CLOCK_DIGITS.sub(r"\1:\2", tidy(said))
     if asked == "time" and not find_times(text):
         text = re.sub(rf"\b({NUM}|1[0-2]|[1-9])\b", r"at \1", text, count=1)
     heard = Heard(said=said.strip(), flag=flag_of(text), polite=bool(POLITE.search(text)))

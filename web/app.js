@@ -285,7 +285,7 @@ async function darkSoon() {
 }
 
 // --- what the page shows ----------------------------------------------------
-const WORDS = { right: "Said back correctly", partial: "Right day, no time yet", unclear: "Can't tell yet, so it asks again",
+const WORDS = { right: "Said back correctly", partial: "Right day, visit time still unconfirmed", unclear: "Can't tell yet, so it asks again",
   question: "A question, answered from the plan", urgent: "Joan may be hurt", scam: "Someone may be after her money",
   medical: "Not for a computer to answer", wont_go: "Changes nothing, tells Ruth" };
 const AWAKE = { urgent: "Ruth and Tom are woken", leaving: "Ruth is woken: Joan may be going out", ring: "Ruth is woken: Joan asked for her", scam: "Ruth is woken: someone may want Joan's money" };
@@ -295,8 +295,11 @@ function rows(turn, visit) {
   const h = turn.heard, out = [];
   const add = (name, values, ok) => values.forEach((v) => out.push([name, v, ok(v)]));
   add("Day", h.days, (v) => v === visit.day);
-  add("Time", h.times, (v) => v === visit.time);
-  add("Time", h.loose, (v) => v === visit.time || v === visit.pickup);
+  add("Visit time", h.times, (v) => v === visit.time);
+  for (const v of h.loose) {
+    if (v === visit.pickup) out.push(["Pickup time", v, true]);
+    else out.push(["Visit time", v, v === visit.time]);
+  }
   add("Collected at", h.pickups, (v) => v === visit.pickup);
   add("Lift", h.drivers, (v) => v === visit.driver);
   if (h.cancelled) out.push(["Visit", "cancelled", false]);

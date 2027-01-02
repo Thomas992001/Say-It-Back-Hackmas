@@ -12,6 +12,7 @@ class Verdict:
     wrong_about: str = ""      # day, time, driver, cancelled
     their_word: str = ""       # the wrong thing, as they gave it
     got: list[str] = field(default_factory=list)   # what they had right: day, time
+    pickup_only: bool = False  # knows the ride time, still needs to give the visit time
 
 
 def objects(rules: Heard, visit: dict, already: set[str] | None = None) -> bool:
@@ -43,7 +44,9 @@ def judge(heard: Heard, visit: dict, already: set[str] | None = None) -> Verdict
     got = []
     if visit["day"] in heard.days:
         got.append("day")
-    if visit["time"] in heard.times + heard.loose or visit["pickup"] in heard.pickups + heard.loose:
+    # Only a visit time can fill the appointment slot. A bare pickup is
+    # worth clarifying, even if an earlier turn supplied a different time.
+    if visit["time"] in heard.times or (visit["time"] != visit["pickup"] and visit["time"] in heard.loose):
         got.append("time")
 
     wrong_days = [d for d in heard.days if d != visit["day"]]
@@ -52,7 +55,7 @@ def judge(heard: Heard, visit: dict, already: set[str] | None = None) -> Verdict
     if wrong_days and not heard.question:
         return Verdict("wrong", "day", wrong_days[-1], got)
     if heard.question:
-        return Verdict("question", got=got, their_word=wrong_days[-1] if wrong_days else "")
+        return Verdict("question", their_word=wrong_days[-1] if wrong_days else "")
     called_off = visit["day"] in heard.off_days or (
         heard.cancelled and not (got and (heard.let_go or heard.off_days)))
     if called_off:
@@ -67,6 +70,8 @@ def judge(heard: Heard, visit: dict, already: set[str] | None = None) -> Verdict
         return Verdict("wrong", "time", wrong_times[-1], [g for g in got if g != "time"])
 
     have = already | set(got)
+    if "time" not in got and visit["pickup"] in heard.pickups + heard.loose:
+        return Verdict("partial" if "day" in have else "unclear", got=got, pickup_only=True)
     if {"day", "time"} <= have:
         return Verdict("right", got=got)
     if "day" in have and got:

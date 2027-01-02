@@ -25,6 +25,8 @@ def every(plan: dict, kind: str, nights: int = 0) -> list[str]:
                _heard(loose=["2:00"]), _heard(cancelled=True)]
     replies += [_heard(days=[d], loose=t) for d in DAYS for t in ([], [time])]
     replies += [_heard(days=[day], drivers=[d]) for d in DRIVERS]
+    if kind == "change":
+        replies.append(_heard(days=[day], loose=[visit["pickup"]]))
     replies += [_heard(flag=f) for f in ("urgent", "scam", "medical", "wont_go")]
     replies += [_heard(question=q) for q in ("day", "time", "driver", "place", "home", "carer", "lunch", "cat", "other")]
     replies += [_heard(question="day", days=[d]) for d in DAYS]

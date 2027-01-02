@@ -150,10 +150,23 @@ class Services(Bench):
             after = self.ask("POST", "/api/say", {"id": self.start()["id"], "said": said})[1]
             self.assertEqual((after["over"], after["turns"][0]["verdict"]), (False, verdict), said)
 
-    def test_a_bare_time_is_not_counted_against_her(self):
+    def test_a_bare_pickup_is_neither_a_mistake_nor_a_completed_visit(self):
         fake.state["notes"] = {"days": ["Friday"], "times": ["09:15"]}
         after = self.ask("POST", "/api/say", {"id": self.start()["id"], "said": "Friday. Quarter past nine."})[1]
-        self.assertEqual(after["outcome"], "said_back")
+        self.assertEqual(after["turns"][0]["verdict"], "partial")
+        self.assertEqual(after["turns"][0]["got"], ["day"])
+        self.assertFalse(after["over"])
+        self.assertFalse(after["family"])
+        fake.state["notes"] = {"times": ["10:00"]}
+        done = self.ask("POST", "/api/say", {"id": after["id"], "said": "Ten."})[1]
+        self.assertEqual(done["outcome"], "said_back")
+
+    def test_model_cannot_fill_in_an_unspoken_visit_time(self):
+        fake.state["notes"] = {"days": ["Friday"], "times": ["10:00"]}
+        after = self.ask("POST", "/api/say", {"id": self.start()["id"], "said": "Friday at 9:15."})[1]
+        self.assertFalse(after["over"])
+        self.assertEqual(after["turns"][0]["got"], ["day"])
+        self.assertEqual(after["turns"][0]["heard"]["loose"], ["9:15"])
 
     def test_the_secure_connection_does_not_loop(self):
         # On a computer with pip-system-certs the SDK's own certificate check never ends. This port speaks no TLS, so a plain refusal is right.
