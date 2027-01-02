@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://thomas992001.github.io/Say-It-Back-Hackmas/cover.png">
 <link rel="icon" href="moon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="page.css?v=22">
+<link rel="stylesheet" href="page.css?v=23">
 <script src="ease.js"></script>
 <script src="people.js" defer></script>
 <script src="scene.js" defer></script>
@@ -38,7 +38,6 @@
 <label><input type="radio" name="movement" value="off"> Off</label></fieldset>
 </div>
 </details>
-<nav aria-label="Explore"><a id="tour" href="tour.html">90s tour</a><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Code</a></nav>
 </header>
 <main id="main">
 <!-- One circle of light. It reaches Joan, and stops before Ruth. -->
@@ -55,7 +54,7 @@
 <div class="room"><a class="big" id="family" href="family.html"><span>Open family app</span> <small>Local demo</small></a></div>
 </div>
 <div class="side">
-<a class="main" id="live-call" rel="noreferrer" href="https://joan--say-it-back--default--thomas-koh.sprites.app/">Try live Claude ↗</a>
+<a class="main" id="live-call" target="_blank" rel="noopener noreferrer" href="https://joan--say-it-back--default--thomas-koh.sprites.app/">Try live Claude ↗</a>
 <p>Glasses &amp; scarf · fictional text only</p>
 </div>
 <div id="ruth"><div><h2>Her daughter, Ruth</h2><p>She can review a question and try a correction before Joan hears it.</p></div><div id="ruth-near" aria-hidden="true"></div></div>
@@ -74,8 +73,8 @@
 </main>
 <footer class="band under">
 <details id="privacy"><summary>What happens to my words?</summary><p>In the live call, your text and recent turns go to Fly.io and Anthropic after you agree. The app keeps the conversation in memory and a separate usage total on disk. The family app, the tour and the practice call stay in your browser. If you choose the microphone in practice, your browser may send audio to its speech service. No account, contacts or real calls.</p></details>
-<details><summary>More to try</summary><p><a href="decision.html">Replay two recorded Claude calls</a></p><p><a href="phone.mp4">Watch an earlier 23-second voice test with Deepgram</a></p><p><button type="button" class="other" id="start">Practice without AI</button></p></details>
-<p class="foot"><span>A prototype with fictional people. Not tested with older adults. No medical or emergency help.</span><a href="runtime/NOTICES.txt">Notices</a></p>
+<details><summary>More to try</summary><p><a id="tour" href="tour.html">Take the 90-second tour</a></p><p><a href="decision.html">Replay two recorded Claude calls</a></p><p><a href="phone.mp4">Watch an earlier 23-second voice test with Deepgram</a></p><p><button type="button" class="other" id="start">Practice without AI</button></p></details>
+<p class="foot"><span>A prototype with fictional people. Not tested with older adults. No medical or emergency help.</span><a href="https://github.com/Thomas992001/Say-It-Back-Hackmas">Code</a><a href="runtime/NOTICES.txt">Notices</a></p>
 </footer>
 <dialog id="phone" aria-labelledby="title">
 <div class="bar"><p class="brand">Joan’s phone</p><button type="button" class="other" id="close">End &amp; clear</button></div>
